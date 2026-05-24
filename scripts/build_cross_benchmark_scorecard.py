@@ -35,8 +35,11 @@ class CandidateScorecard:
     source_paths: list[str]
     v3: SplitResult = field(default_factory=SplitResult)
     v4: SplitResult = field(default_factory=SplitResult)
+    v6: SplitResult = field(default_factory=SplitResult)
+    v7: SplitResult = field(default_factory=SplitResult)
     v8: SplitResult = field(default_factory=SplitResult)
     leakage_status: str = "predeclared_artifact_review"
+    packet_status: str = "not_available"
     transfer_status: str = "not_applicable"
 
 
@@ -104,6 +107,37 @@ def method_result(summary: dict[str, Any], method: str) -> SplitResult:
         fold_deltas=deltas,
         guard_passed=method_data.get("promotion_guard_passed", fold_guard_from_deltas(deltas)),
     )
+
+
+def score_file_result(path: Path | None, null_correct: int | None) -> SplitResult:
+    if path is None or not path.exists():
+        return SplitResult()
+    overall = read_json(path).get("overall", {})
+    correct = overall.get("correct")
+    total = overall.get("total")
+    return SplitResult(
+        delta_vs_null=correct - null_correct if correct is not None and null_correct is not None else None,
+        correct=correct,
+        total=total,
+        accuracy=overall.get("accuracy"),
+        guard_passed=None,
+    )
+
+
+def packet_status(v6: SplitResult, v7: SplitResult, v8: SplitResult) -> str:
+    if v6.delta_vs_null is None and v7.delta_vs_null is None and v8.delta_vs_null is None:
+        return "not_available"
+    if v8.delta_vs_null is not None and v8.delta_vs_null < 0:
+        return "fails_v8_balanced_packet"
+    if v8.delta_vs_null is not None and v8.delta_vs_null > 0:
+        if (v6.delta_vs_null or 0) < 0 or (v7.delta_vs_null or 0) < 0:
+            return "v8_positive_but_packet_transfer_unstable"
+        return "v8_positive"
+    if v8.delta_vs_null == 0:
+        if (v6.delta_vs_null or 0) == 0 and (v7.delta_vs_null or 0) == 0:
+            return "tracks_null"
+        return "v8_ties_null_packet_mixed"
+    return "packet_mixed"
 
 
 def oral_candidate_result(summary: dict[str, Any], candidate: str) -> SplitResult:
@@ -210,14 +244,36 @@ def build_scorecard(root: Path) -> dict[str, Any]:
         "v4_portfolio": root / "output/portfolio_reliability_selector_v1_v4_summary.json",
         "v3_outside": root / "output/outside_box_module_sweep_v1_v3_summary.json",
         "v4_outside": root / "output/outside_box_module_sweep_v1_v4_summary.json",
+        "v6_null": root / "output/backtests/score_cases_v6_stat_always_first_party.json",
+        "v7_null": root / "output/backtests/score_cases_v7_stat_always_first_party.json",
+        "v8_null": root / "output/backtests/score_cases_v8_stat_always_first_party.json",
     }
     data = {name: read_json(path) for name, path in paths.items() if path.exists()}
+    packet_nulls = {
+        "v6": data.get("v6_null", {}).get("overall", {}).get("correct", 61),
+        "v7": data.get("v7_null", {}).get("overall", {}).get("correct", 78),
+        "v8": data.get("v8_null", {}).get("overall", {}).get("correct", 54),
+    }
+
+    def packet_results(score_stem: str) -> tuple[SplitResult, SplitResult, SplitResult, list[str], str]:
+        packet_paths = {
+            "v6": root / f"output/backtests/score_cases_v6_{score_stem}.json",
+            "v7": root / f"output/backtests/score_cases_v7_{score_stem}.json",
+            "v8": root / f"output/backtests/score_cases_v8_{score_stem}.json",
+        }
+        v6 = score_file_result(packet_paths["v6"], packet_nulls["v6"])
+        v7 = score_file_result(packet_paths["v7"], packet_nulls["v7"])
+        v8 = score_file_result(packet_paths["v8"], packet_nulls["v8"])
+        existing_paths = [str(path) for path in packet_paths.values() if path.exists()]
+        return v6, v7, v8, existing_paths, packet_status(v6, v7, v8)
 
     candidates: list[CandidateScorecard] = []
 
     for model in ["always_first_party", "behavioral_interactions"]:
         v3 = aggregate_result(data["v3_baselines"], model)
         v4 = aggregate_result(data["v4_baselines"], model)
+        packet_stem = "stat_always_first_party" if model == "always_first_party" else "stat_behavioral_interactions"
+        v6, v7, v8, packet_paths, candidate_packet_status = packet_results(packet_stem)
         force = DIAGNOSTIC_ONLY if model == "always_first_party" else None
         rationale = (
             "Primary null benchmark used for promotion decisions."
@@ -231,9 +287,13 @@ def build_scorecard(root: Path) -> dict[str, Any]:
                 mode="pre_decision",
                 classification=classify(v3, v4, mode="pre_decision", force=force),
                 rationale=rationale,
-                source_paths=[str(paths["v3_baselines"]), str(paths["v4_baselines"])],
+                source_paths=[str(paths["v3_baselines"]), str(paths["v4_baselines"]), *packet_paths],
                 v3=v3,
                 v4=v4,
+                v6=v6,
+                v7=v7,
+                v8=v8,
+                packet_status=candidate_packet_status,
                 transfer_status=transfer_status(v3, v4),
             )
         )
@@ -252,6 +312,59 @@ def build_scorecard(root: Path) -> dict[str, Any]:
                 v3=v3,
                 v4=v4,
                 transfer_status=transfer_status(v3, v4),
+            )
+        )
+
+    packet_candidates = [
+        (
+            "structured_logistic_v1",
+            "structured_packet",
+            "structured_logistic_v1",
+            "Structured logistic is mixed across packets: V6/V8 improve, V7 fails because the split is skewed.",
+        ),
+        (
+            "structured_no_case_features_null_gate_060",
+            "structured_packet",
+            "structured_logistic_v1_no_case_features_null_gate_060",
+            "Null-gated no-case-features model improves V8 but fails V6 and V7.",
+        ),
+        (
+            "structured_docket_features_v2_case_global",
+            "docket_packet",
+            "structured_docket_features_v2_predecision_case_global_only",
+            "Official docket features are strongest on V8 but do not transfer to V6 or V7.",
+        ),
+        (
+            "structured_nullaware_selector_v1_eachsplit",
+            "structured_selector",
+            "structured_nullaware_selector_v1_eachsplit",
+            "Null-aware selector protects against losses by falling back to the null, but adds no lift.",
+        ),
+        (
+            "prediction_expert_stacker_v1_broad",
+            "prediction_expert",
+            "prediction_expert_stacker_v1_broad",
+            "Prediction-expert stacker tracks the null on packet splits and is not a promoted improvement.",
+        ),
+    ]
+    for candidate_id, family, score_stem, rationale in packet_candidates:
+        v6, v7, v8, packet_paths, candidate_packet_status = packet_results(score_stem)
+        classification = DIAGNOSTIC_ONLY
+        if (v6.delta_vs_null or 0) < 0 and (v7.delta_vs_null or 0) < 0 and (v8.delta_vs_null or 0) <= 0:
+            classification = FROZEN_NEGATIVE
+        candidates.append(
+            CandidateScorecard(
+                candidate_id=candidate_id,
+                family=family,
+                mode="pre_decision_packet",
+                classification=classification,
+                rationale=rationale,
+                source_paths=packet_paths,
+                v6=v6,
+                v7=v7,
+                v8=v8,
+                packet_status=candidate_packet_status,
+                transfer_status="packet_level_only",
             )
         )
 
@@ -385,6 +498,8 @@ def build_scorecard(root: Path) -> dict[str, Any]:
             "v3_null": {"correct": 1936, "total": 3005, "accuracy": 0.6442595673876872},
             "v4_null": {"correct": 1691, "total": 2656, "accuracy": 0.6366716867469879},
             "v8_null": {"correct": 54, "total": 108, "accuracy": 0.5},
+            "v6_packet_null": {"correct": 61, "total": 108, "accuracy": 0.5648148148148148},
+            "v7_packet_null": {"correct": 78, "total": 108, "accuracy": 0.7222222222222222},
         },
         "classification_counts": counts,
         "candidates": [asdict(candidate) for candidate in candidates],
@@ -394,7 +509,7 @@ def build_scorecard(root: Path) -> dict[str, Any]:
 def write_markdown(scorecard: dict[str, Any], path: Path) -> None:
     rows = scorecard["candidates"]
     lines = [
-        "# Cross-Benchmark Scorecard V1",
+        "# Cross-Benchmark Scorecard V2",
         "",
         "This report applies the current promotion gate to the main SCOTUS prediction candidate families.",
         "",
@@ -414,21 +529,22 @@ def write_markdown(scorecard: dict[str, Any], path: Path) -> None:
             "",
             "## Candidate Table",
             "",
-            "| Candidate | Family | Class | V3 Delta | V4 Delta | V3 Guard | V4 Guard | Transfer |",
-            "|---|---|---:|---:|---:|---:|---:|---|",
+            "| Candidate | Family | Class | V3 Delta | V4 Delta | V6 Delta | V7 Delta | V8 Delta | Packet Status |",
+            "|---|---|---:|---:|---:|---:|---:|---:|---|",
         ]
     )
     for row in rows:
         lines.append(
-            "| {candidate} | {family} | `{classification}` | {v3_delta} | {v4_delta} | {v3_guard} | {v4_guard} | {transfer} |".format(
+            "| {candidate} | {family} | `{classification}` | {v3_delta} | {v4_delta} | {v6_delta} | {v7_delta} | {v8_delta} | {packet_status} |".format(
                 candidate=row["candidate_id"],
                 family=row["family"],
                 classification=row["classification"],
                 v3_delta="" if row["v3"]["delta_vs_null"] is None else row["v3"]["delta_vs_null"],
                 v4_delta="" if row["v4"]["delta_vs_null"] is None else row["v4"]["delta_vs_null"],
-                v3_guard="" if row["v3"]["guard_passed"] is None else row["v3"]["guard_passed"],
-                v4_guard="" if row["v4"]["guard_passed"] is None else row["v4"]["guard_passed"],
-                transfer=row["transfer_status"],
+                v6_delta="" if row["v6"]["delta_vs_null"] is None else row["v6"]["delta_vs_null"],
+                v7_delta="" if row["v7"]["delta_vs_null"] is None else row["v7"]["delta_vs_null"],
+                v8_delta="" if row["v8"]["delta_vs_null"] is None else row["v8"]["delta_vs_null"],
+                packet_status=row["packet_status"],
             )
         )
     lines.extend(["", "## Notes", ""])
@@ -439,7 +555,7 @@ def write_markdown(scorecard: dict[str, Any], path: Path) -> None:
             "",
             "## Next Validation Gap",
             "",
-            "The clean benchmark now has a single gate, but several older packet-level artifacts are still outside this table. The next useful branch is to normalize those packet results into the same schema, especially V8 and any successor balanced split.",
+            "The clean benchmark now has packet survival beside V3 and V4. The next useful branch is to add a small release checklist for Annie's pending-case workflow and avoid more model tuning until real pre-decision Trump-case packets exist.",
             "",
         ]
     )
@@ -452,12 +568,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--json-output",
         type=Path,
-        default=Path("output/cross_benchmark_scorecard_v1.json"),
+        default=Path("output/cross_benchmark_scorecard_v2.json"),
     )
     parser.add_argument(
         "--markdown-output",
         type=Path,
-        default=Path("docs/cross_benchmark_scorecard_v1.md"),
+        default=Path("docs/cross_benchmark_scorecard_v2.md"),
     )
     return parser.parse_args()
 

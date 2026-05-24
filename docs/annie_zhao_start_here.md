@@ -34,6 +34,7 @@ Best optional post-argument overlays:
 Best summary documents:
 
 - `docs/cross_benchmark_scorecard_v1.md`
+- `docs/cross_benchmark_scorecard_v2.md`
 - `docs/rolling_benchmark_validation_status_v1.md`
 - `docs/oral_module_status_report_v1.md`
 - `docs/scotus_experimentation_summary.html`

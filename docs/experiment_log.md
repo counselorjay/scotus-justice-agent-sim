@@ -6328,3 +6328,35 @@ beat or tie the current best 184/234 without creating a large regression cluster
   - `.venv/bin/ruff check scripts/build_cross_benchmark_scorecard.py tests/test_build_cross_benchmark_scorecard.py`
   - AI-tell scan run on `docs/cross_benchmark_scorecard_v1.md`; only markdown table separator false positive remained.
 - Next action: normalize older packet-level and V8 artifacts into the same scorecard schema, then rerun the promotion gate with packet survival visible beside V3 and V4.
+
+## 2026-05-24 - Cross-benchmark scorecard v2 with packet survival
+
+- Goal: normalize representative V6, V7, and V8 packet-level artifacts into the same scorecard used for V3 and V4.
+- Outputs:
+  - `scripts/build_cross_benchmark_scorecard.py`
+  - `docs/cross_benchmark_scorecard_v2.md`
+  - `output/cross_benchmark_scorecard_v2.json`
+- Classification result:
+  - Promoted default candidates: 0.
+  - Optional overlays: 3.
+  - Diagnostic only: 7.
+  - Frozen negative: 9.
+- Main findings:
+  - V8 packet survival is now visible beside V3 and V4.
+  - `structured_docket_features_v2_case_global` is the strongest V8 packet candidate at 70/108, +16 over the V8 null, but it loses on V6 and V7.
+  - `structured_logistic_v1` improves V6 and V8 but fails V7.
+  - `structured_no_case_features_null_gate_060` improves V8 but fails V6 and V7.
+  - `structured_nullaware_selector_v1_eachsplit` and `prediction_expert_stacker_v1_broad` track the null on V6, V7, and V8.
+  - No packet candidate clears the promotion gate.
+- Leakage notes:
+  - This branch generated a reporting artifact from existing packet score files.
+  - No target misses were inspected.
+  - No frozen v5 tuning was performed.
+- Verification:
+  - `python3 scripts/build_cross_benchmark_scorecard.py`
+  - `python3 -m json.tool output/cross_benchmark_scorecard_v2.json`
+  - `python3 -m compileall scripts/build_cross_benchmark_scorecard.py`
+  - `.venv/bin/pytest tests/test_build_cross_benchmark_scorecard.py`
+  - `.venv/bin/ruff check scripts/build_cross_benchmark_scorecard.py tests/test_build_cross_benchmark_scorecard.py`
+  - AI-tell scan run on `docs/cross_benchmark_scorecard_v2.md`; only markdown table separator false positive remained.
+- Next action: add a small release checklist for Annie's pending-case workflow and wait for real pre-decision Trump-case packets before adding more model modules.

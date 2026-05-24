@@ -1,0 +1,1271 @@
+{
+  "candidates": [
+    {
+      "candidate_id": "always_first_party",
+      "classification": "diagnostic_only",
+      "family": "baseline",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "pre_decision",
+      "packet_status": "tracks_null",
+      "rationale": "Primary null benchmark used for promotion decisions.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/rolling_v3_baselines_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/rolling_v4_baselines_2010_2017_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v6_stat_always_first_party.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v7_stat_always_first_party.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v8_stat_always_first_party.json"
+      ],
+      "transfer_status": "no_positive_transfer",
+      "v3": {
+        "accuracy": 0.6442595673876872,
+        "correct": 1936,
+        "delta_vs_null": 0,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 3005
+      },
+      "v4": {
+        "accuracy": 0.6366716867469879,
+        "correct": 1691,
+        "delta_vs_null": 0,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 2656
+      },
+      "v6": {
+        "accuracy": 0.5648148148148148,
+        "correct": 61,
+        "delta_vs_null": 0,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      },
+      "v7": {
+        "accuracy": 0.7222222222222222,
+        "correct": 78,
+        "delta_vs_null": 0,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      },
+      "v8": {
+        "accuracy": 0.5,
+        "correct": 54,
+        "delta_vs_null": 0,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      }
+    },
+    {
+      "candidate_id": "behavioral_interactions",
+      "classification": "frozen_negative",
+      "family": "behavioral_interactions",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "pre_decision",
+      "packet_status": "fails_v8_balanced_packet",
+      "rationale": "Historical justice and issue interactions underperform the null on aggregate.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/rolling_v3_baselines_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/rolling_v4_baselines_2010_2017_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v6_stat_behavioral_interactions.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v7_stat_behavioral_interactions.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v8_stat_behavioral_interactions.json"
+      ],
+      "transfer_status": "no_positive_transfer",
+      "v3": {
+        "accuracy": 0.6425956738768719,
+        "correct": 1931,
+        "delta_vs_null": -5,
+        "fold_deltas": {
+          "rolling_year_2020": -8,
+          "rolling_year_2021": 9,
+          "rolling_year_2022": -14,
+          "rolling_year_2023": 8,
+          "rolling_year_2024": -3,
+          "rolling_year_2025": 3
+        },
+        "guard_passed": false,
+        "total": 3005
+      },
+      "v4": {
+        "accuracy": 0.6265060240963856,
+        "correct": 1664,
+        "delta_vs_null": -27,
+        "fold_deltas": {
+          "rolling_year_2012": 15,
+          "rolling_year_2013": -18,
+          "rolling_year_2014": -15,
+          "rolling_year_2015": -1,
+          "rolling_year_2016": 9,
+          "rolling_year_2017": -12,
+          "rolling_year_2018": -5
+        },
+        "guard_passed": false,
+        "total": 2656
+      },
+      "v6": {
+        "accuracy": 0.5833333333333334,
+        "correct": 63,
+        "delta_vs_null": 2,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      },
+      "v7": {
+        "accuracy": 0.4074074074074074,
+        "correct": 44,
+        "delta_vs_null": -34,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      },
+      "v8": {
+        "accuracy": 0.49074074074074076,
+        "correct": 53,
+        "delta_vs_null": -1,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      }
+    },
+    {
+      "candidate_id": "structured_lower_only",
+      "classification": "frozen_negative",
+      "family": "structured_sweep",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "pre_decision",
+      "packet_status": "not_available",
+      "rationale": "Best structured sweep representatives remain below the always-first null.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/rolling_v3_structured_sweep_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/rolling_v4_structured_sweep_2010_2017_summary.json"
+      ],
+      "transfer_status": "insufficient_cross_split_data",
+      "v3": {
+        "accuracy": 0.6059900166389351,
+        "correct": 1821,
+        "delta_vs_null": -115,
+        "fold_deltas": {
+          "rolling_year_2020": -54,
+          "rolling_year_2021": -5,
+          "rolling_year_2022": -33,
+          "rolling_year_2023": -15,
+          "rolling_year_2024": -3,
+          "rolling_year_2025": -5
+        },
+        "guard_passed": false,
+        "total": 3005
+      },
+      "v4": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v6": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v7": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v8": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      }
+    },
+    {
+      "candidate_id": "structured_justice_only",
+      "classification": "frozen_negative",
+      "family": "structured_sweep",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "pre_decision",
+      "packet_status": "not_available",
+      "rationale": "Best structured sweep representatives remain below the always-first null.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/rolling_v3_structured_sweep_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/rolling_v4_structured_sweep_2010_2017_summary.json"
+      ],
+      "transfer_status": "insufficient_cross_split_data",
+      "v3": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v4": {
+        "accuracy": 0.6193524096385542,
+        "correct": 1645,
+        "delta_vs_null": -46,
+        "fold_deltas": {
+          "rolling_year_2012": 0,
+          "rolling_year_2013": 0,
+          "rolling_year_2014": 0,
+          "rolling_year_2015": 0,
+          "rolling_year_2016": 0,
+          "rolling_year_2017": -46,
+          "rolling_year_2018": 0
+        },
+        "guard_passed": false,
+        "total": 2656
+      },
+      "v6": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v7": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v8": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      }
+    },
+    {
+      "candidate_id": "structured_logistic_v1",
+      "classification": "diagnostic_only",
+      "family": "structured_packet",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "pre_decision_packet",
+      "packet_status": "v8_positive_but_packet_transfer_unstable",
+      "rationale": "Structured logistic is mixed across packets: V6/V8 improve, V7 fails because the split is skewed.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v6_structured_logistic_v1.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v7_structured_logistic_v1.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v8_structured_logistic_v1.json"
+      ],
+      "transfer_status": "packet_level_only",
+      "v3": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v4": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v6": {
+        "accuracy": 0.5925925925925926,
+        "correct": 64,
+        "delta_vs_null": 3,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      },
+      "v7": {
+        "accuracy": 0.46296296296296297,
+        "correct": 50,
+        "delta_vs_null": -28,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      },
+      "v8": {
+        "accuracy": 0.5277777777777778,
+        "correct": 57,
+        "delta_vs_null": 3,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      }
+    },
+    {
+      "candidate_id": "structured_no_case_features_null_gate_060",
+      "classification": "diagnostic_only",
+      "family": "structured_packet",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "pre_decision_packet",
+      "packet_status": "v8_positive_but_packet_transfer_unstable",
+      "rationale": "Null-gated no-case-features model improves V8 but fails V6 and V7.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v6_structured_logistic_v1_no_case_features_null_gate_060.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v7_structured_logistic_v1_no_case_features_null_gate_060.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v8_structured_logistic_v1_no_case_features_null_gate_060.json"
+      ],
+      "transfer_status": "packet_level_only",
+      "v3": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v4": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v6": {
+        "accuracy": 0.48148148148148145,
+        "correct": 52,
+        "delta_vs_null": -9,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      },
+      "v7": {
+        "accuracy": 0.4537037037037037,
+        "correct": 49,
+        "delta_vs_null": -29,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      },
+      "v8": {
+        "accuracy": 0.5740740740740741,
+        "correct": 62,
+        "delta_vs_null": 8,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      }
+    },
+    {
+      "candidate_id": "structured_docket_features_v2_case_global",
+      "classification": "diagnostic_only",
+      "family": "docket_packet",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "pre_decision_packet",
+      "packet_status": "v8_positive_but_packet_transfer_unstable",
+      "rationale": "Official docket features are strongest on V8 but do not transfer to V6 or V7.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v6_structured_docket_features_v2_predecision_case_global_only.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v7_structured_docket_features_v2_predecision_case_global_only.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v8_structured_docket_features_v2_predecision_case_global_only.json"
+      ],
+      "transfer_status": "packet_level_only",
+      "v3": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v4": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v6": {
+        "accuracy": 0.46296296296296297,
+        "correct": 50,
+        "delta_vs_null": -11,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      },
+      "v7": {
+        "accuracy": 0.49074074074074076,
+        "correct": 53,
+        "delta_vs_null": -25,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      },
+      "v8": {
+        "accuracy": 0.6481481481481481,
+        "correct": 70,
+        "delta_vs_null": 16,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      }
+    },
+    {
+      "candidate_id": "structured_nullaware_selector_v1_eachsplit",
+      "classification": "diagnostic_only",
+      "family": "structured_selector",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "pre_decision_packet",
+      "packet_status": "tracks_null",
+      "rationale": "Null-aware selector protects against losses by falling back to the null, but adds no lift.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v6_structured_nullaware_selector_v1_eachsplit.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v7_structured_nullaware_selector_v1_eachsplit.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v8_structured_nullaware_selector_v1_eachsplit.json"
+      ],
+      "transfer_status": "packet_level_only",
+      "v3": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v4": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v6": {
+        "accuracy": 0.5648148148148148,
+        "correct": 61,
+        "delta_vs_null": 0,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      },
+      "v7": {
+        "accuracy": 0.7222222222222222,
+        "correct": 78,
+        "delta_vs_null": 0,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      },
+      "v8": {
+        "accuracy": 0.5,
+        "correct": 54,
+        "delta_vs_null": 0,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      }
+    },
+    {
+      "candidate_id": "prediction_expert_stacker_v1_broad",
+      "classification": "diagnostic_only",
+      "family": "prediction_expert",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "pre_decision_packet",
+      "packet_status": "tracks_null",
+      "rationale": "Prediction-expert stacker tracks the null on packet splits and is not a promoted improvement.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v6_prediction_expert_stacker_v1_broad.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v7_prediction_expert_stacker_v1_broad.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/backtests/score_cases_v8_prediction_expert_stacker_v1_broad.json"
+      ],
+      "transfer_status": "packet_level_only",
+      "v3": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v4": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v6": {
+        "accuracy": 0.5648148148148148,
+        "correct": 61,
+        "delta_vs_null": 0,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      },
+      "v7": {
+        "accuracy": 0.7222222222222222,
+        "correct": 78,
+        "delta_vs_null": 0,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      },
+      "v8": {
+        "accuracy": 0.5,
+        "correct": 54,
+        "delta_vs_null": 0,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": 108
+      }
+    },
+    {
+      "candidate_id": "raw_oral_v1",
+      "classification": "optional_overlay",
+      "family": "oral_optional_overlay",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "post_argument_overlay",
+      "packet_status": "not_available",
+      "rationale": "Useful aggregate lift in at least one rolling split, but fold instability blocks default promotion.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/oral_arguments/oral_feature_probe_v1_v3_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/oral_arguments/oral_feature_probe_v1_v4_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/oral_arguments/oral_feature_ablation_v1_v3_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/oral_arguments/oral_feature_ablation_v1_v4_summary.json"
+      ],
+      "transfer_status": "positive_aggregate_both_splits",
+      "v3": {
+        "accuracy": 0.6452579034941763,
+        "correct": 1939,
+        "delta_vs_null": 8,
+        "fold_deltas": {
+          "rolling_year_2020": 0,
+          "rolling_year_2021": 1,
+          "rolling_year_2022": 14,
+          "rolling_year_2023": -8,
+          "rolling_year_2024": 4,
+          "rolling_year_2025": -3
+        },
+        "guard_passed": false,
+        "total": 3005
+      },
+      "v4": {
+        "accuracy": 0.6366716867469879,
+        "correct": 1691,
+        "delta_vs_null": 27,
+        "fold_deltas": {
+          "rolling_year_2012": 0,
+          "rolling_year_2013": 10,
+          "rolling_year_2014": 15,
+          "rolling_year_2015": -2,
+          "rolling_year_2016": -13,
+          "rolling_year_2017": 12,
+          "rolling_year_2018": 5
+        },
+        "guard_passed": false,
+        "total": 2656
+      },
+      "v6": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v7": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v8": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      }
+    },
+    {
+      "candidate_id": "availability_volume",
+      "classification": "optional_overlay",
+      "family": "oral_optional_overlay",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "post_argument_overlay",
+      "packet_status": "not_available",
+      "rationale": "Useful aggregate lift in at least one rolling split, but fold instability blocks default promotion.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/oral_arguments/oral_feature_probe_v1_v3_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/oral_arguments/oral_feature_probe_v1_v4_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/oral_arguments/oral_feature_ablation_v1_v3_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/oral_arguments/oral_feature_ablation_v1_v4_summary.json"
+      ],
+      "transfer_status": "positive_aggregate_both_splits",
+      "v3": {
+        "accuracy": 0.6492512479201331,
+        "correct": 1951,
+        "delta_vs_null": 20,
+        "fold_deltas": {
+          "rolling_year_2020": 0,
+          "rolling_year_2021": 3,
+          "rolling_year_2022": 19,
+          "rolling_year_2023": -2,
+          "rolling_year_2024": 3,
+          "rolling_year_2025": -3
+        },
+        "guard_passed": false,
+        "total": 3005
+      },
+      "v4": {
+        "accuracy": 0.6359186746987951,
+        "correct": 1689,
+        "delta_vs_null": 25,
+        "fold_deltas": {
+          "rolling_year_2012": 0,
+          "rolling_year_2013": 6,
+          "rolling_year_2014": 16,
+          "rolling_year_2015": -2,
+          "rolling_year_2016": -12,
+          "rolling_year_2017": 12,
+          "rolling_year_2018": 5
+        },
+        "guard_passed": false,
+        "total": 2656
+      },
+      "v6": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v7": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v8": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      }
+    },
+    {
+      "candidate_id": "questions_only",
+      "classification": "optional_overlay",
+      "family": "oral_optional_overlay",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "post_argument_overlay",
+      "packet_status": "not_available",
+      "rationale": "Useful aggregate lift in at least one rolling split, but fold instability blocks default promotion.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/oral_arguments/oral_feature_probe_v1_v3_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/oral_arguments/oral_feature_probe_v1_v4_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/oral_arguments/oral_feature_ablation_v1_v3_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/oral_arguments/oral_feature_ablation_v1_v4_summary.json"
+      ],
+      "transfer_status": "positive_aggregate_both_splits",
+      "v3": {
+        "accuracy": 0.6459234608985025,
+        "correct": 1941,
+        "delta_vs_null": 10,
+        "fold_deltas": {
+          "rolling_year_2020": 0,
+          "rolling_year_2021": 3,
+          "rolling_year_2022": 14,
+          "rolling_year_2023": -8,
+          "rolling_year_2024": 4,
+          "rolling_year_2025": -3
+        },
+        "guard_passed": false,
+        "total": 3005
+      },
+      "v4": {
+        "accuracy": 0.6378012048192772,
+        "correct": 1694,
+        "delta_vs_null": 30,
+        "fold_deltas": {
+          "rolling_year_2012": 0,
+          "rolling_year_2013": 13,
+          "rolling_year_2014": 15,
+          "rolling_year_2015": -2,
+          "rolling_year_2016": -13,
+          "rolling_year_2017": 12,
+          "rolling_year_2018": 5
+        },
+        "guard_passed": false,
+        "total": 2656
+      },
+      "v6": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v7": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v8": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      }
+    },
+    {
+      "candidate_id": "direct_llm_oral_labels",
+      "classification": "frozen_negative",
+      "family": "llm_oral_labels",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "post_argument_overlay",
+      "packet_status": "not_available",
+      "rationale": "LLM oral features either hurt aggregate results or failed to make useful switches.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/oral_arguments/oral_feature_probe_llm_oral_v1_stratified80_side_balanced_v3_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/oral_arguments/oral_feature_probe_llm_oral_v1_stratified80_side_balanced_v4_summary.json"
+      ],
+      "transfer_status": "no_positive_transfer",
+      "v3": {
+        "accuracy": 0.6399334442595674,
+        "correct": 1923,
+        "delta_vs_null": -8,
+        "fold_deltas": {
+          "rolling_year_2020": 0,
+          "rolling_year_2021": 0,
+          "rolling_year_2022": -2,
+          "rolling_year_2023": -3,
+          "rolling_year_2024": -4,
+          "rolling_year_2025": 1
+        },
+        "guard_passed": false,
+        "total": 3005
+      },
+      "v4": {
+        "accuracy": 0.6212349397590361,
+        "correct": 1650,
+        "delta_vs_null": -14,
+        "fold_deltas": {
+          "rolling_year_2012": 0,
+          "rolling_year_2013": -14,
+          "rolling_year_2014": 1,
+          "rolling_year_2015": 0,
+          "rolling_year_2016": -1,
+          "rolling_year_2017": 0,
+          "rolling_year_2018": 0
+        },
+        "guard_passed": false,
+        "total": 2656
+      },
+      "v6": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v7": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v8": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      }
+    },
+    {
+      "candidate_id": "llm_oral_reliability_selector",
+      "classification": "frozen_negative",
+      "family": "llm_oral_labels",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "post_argument_overlay",
+      "packet_status": "not_available",
+      "rationale": "LLM oral features either hurt aggregate results or failed to make useful switches.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/oral_arguments/llm_oral_reliability_selector_v1_v3_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/oral_arguments/llm_oral_reliability_selector_v1_v4_summary.json"
+      ],
+      "transfer_status": "no_positive_transfer",
+      "v3": {
+        "accuracy": 0.6425956738768719,
+        "correct": 1931,
+        "delta_vs_null": 0,
+        "fold_deltas": {
+          "rolling_year_2020": 0,
+          "rolling_year_2021": 0,
+          "rolling_year_2022": 0,
+          "rolling_year_2023": 0,
+          "rolling_year_2024": 0,
+          "rolling_year_2025": 0
+        },
+        "guard_passed": false,
+        "total": 3005
+      },
+      "v4": {
+        "accuracy": 0.6265060240963856,
+        "correct": 1664,
+        "delta_vs_null": 0,
+        "fold_deltas": {
+          "rolling_year_2012": 0,
+          "rolling_year_2013": 0,
+          "rolling_year_2014": 0,
+          "rolling_year_2015": 0,
+          "rolling_year_2016": 0,
+          "rolling_year_2017": 0,
+          "rolling_year_2018": 0
+        },
+        "guard_passed": false,
+        "total": 2656
+      },
+      "v6": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v7": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v8": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      }
+    },
+    {
+      "candidate_id": "tabarena_portfolio_vote",
+      "classification": "frozen_negative",
+      "family": "latest_method_selector",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "pre_decision",
+      "packet_status": "not_available",
+      "rationale": "Recent-method selector shows useful diagnostics but fails transfer or fold guard.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/latest_accuracy_methods_v1_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/latest_accuracy_methods_v1_v4_transfer_summary.json"
+      ],
+      "transfer_status": "failed_v4_transfer",
+      "v3": {
+        "accuracy": 0.6522462562396006,
+        "correct": 1960,
+        "delta_vs_null": 24,
+        "fold_deltas": {
+          "rolling_year_2020": 7,
+          "rolling_year_2021": 20,
+          "rolling_year_2022": -5,
+          "rolling_year_2023": -6,
+          "rolling_year_2024": -1,
+          "rolling_year_2025": 9
+        },
+        "guard_passed": false,
+        "total": 3005
+      },
+      "v4": {
+        "accuracy": 0.634789156626506,
+        "correct": 1686,
+        "delta_vs_null": -5,
+        "fold_deltas": {
+          "rolling_year_2012": 3,
+          "rolling_year_2013": -5,
+          "rolling_year_2014": 1,
+          "rolling_year_2015": -1,
+          "rolling_year_2016": 3,
+          "rolling_year_2017": -6,
+          "rolling_year_2018": 0
+        },
+        "guard_passed": false,
+        "total": 2656
+      },
+      "v6": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v7": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v8": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      }
+    },
+    {
+      "candidate_id": "prior_weighted_portfolio",
+      "classification": "frozen_negative",
+      "family": "latest_method_selector",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "pre_decision",
+      "packet_status": "not_available",
+      "rationale": "Recent-method selector shows useful diagnostics but fails transfer or fold guard.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/latest_accuracy_methods_v1_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/latest_accuracy_methods_v1_v4_transfer_summary.json"
+      ],
+      "transfer_status": "failed_v4_transfer",
+      "v3": {
+        "accuracy": 0.6449251247920134,
+        "correct": 1938,
+        "delta_vs_null": 2,
+        "fold_deltas": {
+          "rolling_year_2020": 0,
+          "rolling_year_2021": -2,
+          "rolling_year_2022": 0,
+          "rolling_year_2023": -4,
+          "rolling_year_2024": 0,
+          "rolling_year_2025": 8
+        },
+        "guard_passed": false,
+        "total": 3005
+      },
+      "v4": {
+        "accuracy": 0.6344126506024096,
+        "correct": 1685,
+        "delta_vs_null": -6,
+        "fold_deltas": {
+          "rolling_year_2012": 0,
+          "rolling_year_2013": -3,
+          "rolling_year_2014": 1,
+          "rolling_year_2015": -1,
+          "rolling_year_2016": 3,
+          "rolling_year_2017": -6,
+          "rolling_year_2018": 0
+        },
+        "guard_passed": false,
+        "total": 2656
+      },
+      "v6": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v7": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v8": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      }
+    },
+    {
+      "candidate_id": "portfolio_global_reliability_gate",
+      "classification": "frozen_negative",
+      "family": "portfolio_reliability_selector",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "pre_decision",
+      "packet_status": "not_available",
+      "rationale": "Reliability gates were neutral or negative across rolling validation.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/portfolio_reliability_selector_v1_v3_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/portfolio_reliability_selector_v1_v4_summary.json"
+      ],
+      "transfer_status": "no_positive_transfer",
+      "v3": {
+        "accuracy": 0.6425956738768719,
+        "correct": 1931,
+        "delta_vs_null": -5,
+        "fold_deltas": {
+          "rolling_year_2020": 0,
+          "rolling_year_2021": 0,
+          "rolling_year_2022": -5,
+          "rolling_year_2023": 0,
+          "rolling_year_2024": 0,
+          "rolling_year_2025": 0
+        },
+        "guard_passed": false,
+        "total": 3005
+      },
+      "v4": {
+        "accuracy": 0.6366716867469879,
+        "correct": 1691,
+        "delta_vs_null": 0,
+        "fold_deltas": {
+          "rolling_year_2012": 0,
+          "rolling_year_2013": 0,
+          "rolling_year_2014": 0,
+          "rolling_year_2015": 0,
+          "rolling_year_2016": 0,
+          "rolling_year_2017": 0,
+          "rolling_year_2018": 0
+        },
+        "guard_passed": false,
+        "total": 2656
+      },
+      "v6": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v7": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v8": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      }
+    },
+    {
+      "candidate_id": "portfolio_segment_reliability_gate",
+      "classification": "frozen_negative",
+      "family": "portfolio_reliability_selector",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "pre_decision",
+      "packet_status": "not_available",
+      "rationale": "Reliability gates were neutral or negative across rolling validation.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/portfolio_reliability_selector_v1_v3_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/portfolio_reliability_selector_v1_v4_summary.json"
+      ],
+      "transfer_status": "no_positive_transfer",
+      "v3": {
+        "accuracy": 0.642928452579035,
+        "correct": 1932,
+        "delta_vs_null": -4,
+        "fold_deltas": {
+          "rolling_year_2020": 0,
+          "rolling_year_2021": 0,
+          "rolling_year_2022": -6,
+          "rolling_year_2023": -3,
+          "rolling_year_2024": 1,
+          "rolling_year_2025": 4
+        },
+        "guard_passed": false,
+        "total": 3005
+      },
+      "v4": {
+        "accuracy": 0.6366716867469879,
+        "correct": 1691,
+        "delta_vs_null": 0,
+        "fold_deltas": {
+          "rolling_year_2012": 0,
+          "rolling_year_2013": 0,
+          "rolling_year_2014": 0,
+          "rolling_year_2015": 0,
+          "rolling_year_2016": 0,
+          "rolling_year_2017": 0,
+          "rolling_year_2018": 0
+        },
+        "guard_passed": false,
+        "total": 2656
+      },
+      "v6": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v7": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v8": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      }
+    },
+    {
+      "candidate_id": "outside_box_best_observed",
+      "classification": "diagnostic_only",
+      "family": "module_combo_sweep",
+      "leakage_status": "predeclared_artifact_review",
+      "mode": "pre_decision",
+      "packet_status": "not_available",
+      "rationale": "Best observed V3 combo was combo_case_theory__lower_reasoning_proxy; best observed V4 combo was sequence_2. The V3 winner failed V4 transfer, so this remains a diagnostic family.",
+      "source_paths": [
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/outside_box_module_sweep_v1_v3_summary.json",
+        "/Users/jaypark/Documents/Codex/2026-05-12/you-are-helping-me-continue-an/output/outside_box_module_sweep_v1_v4_summary.json"
+      ],
+      "transfer_status": "positive_aggregate_both_splits",
+      "v3": {
+        "accuracy": 0.6572379367720466,
+        "correct": 1975,
+        "delta_vs_null": 39,
+        "fold_deltas": {
+          "rolling_year_2020": 4,
+          "rolling_year_2021": 16,
+          "rolling_year_2022": 2,
+          "rolling_year_2023": 8,
+          "rolling_year_2024": 2,
+          "rolling_year_2025": 7
+        },
+        "guard_passed": true,
+        "total": 3005
+      },
+      "v4": {
+        "accuracy": 0.6381777108433735,
+        "correct": 1695,
+        "delta_vs_null": 4,
+        "fold_deltas": {
+          "rolling_year_2012": 2,
+          "rolling_year_2013": 1,
+          "rolling_year_2014": 0,
+          "rolling_year_2015": 1,
+          "rolling_year_2016": 0,
+          "rolling_year_2017": 0,
+          "rolling_year_2018": 0
+        },
+        "guard_passed": true,
+        "total": 2656
+      },
+      "v6": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v7": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      },
+      "v8": {
+        "accuracy": null,
+        "correct": null,
+        "delta_vs_null": null,
+        "fold_deltas": {},
+        "guard_passed": null,
+        "total": null
+      }
+    }
+  ],
+  "classification_counts": {
+    "diagnostic_only": 7,
+    "frozen_negative": 9,
+    "optional_overlay": 3,
+    "promoted": 0
+  },
+  "generated_at": "2026-05-24T21:17:38.330661+00:00",
+  "promotion_rule": {
+    "primary_null": "always_first_party",
+    "requirements": [
+      "aggregate null beat",
+      "no negative fold transfer on V3",
+      "no negative fold transfer on V4 when applicable",
+      "survival on V8 or successor balanced packet split when available",
+      "leakage audit pass",
+      "predeclared rule before miss inspection",
+      "confidence and failure-mode reporting"
+    ],
+    "v3_null": {
+      "accuracy": 0.6442595673876872,
+      "correct": 1936,
+      "total": 3005
+    },
+    "v4_null": {
+      "accuracy": 0.6366716867469879,
+      "correct": 1691,
+      "total": 2656
+    },
+    "v6_packet_null": {
+      "accuracy": 0.5648148148148148,
+      "correct": 61,
+      "total": 108
+    },
+    "v7_packet_null": {
+      "accuracy": 0.7222222222222222,
+      "correct": 78,
+      "total": 108
+    },
+    "v8_null": {
+      "accuracy": 0.5,
+      "correct": 54,
+      "total": 108
+    }
+  }
+}

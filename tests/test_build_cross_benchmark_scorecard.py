@@ -37,3 +37,12 @@ def test_transfer_status_flags_failed_v4_transfer():
     v4 = module.SplitResult(delta_vs_null=-5)
 
     assert module.transfer_status(v3, v4) == "failed_v4_transfer"
+
+
+def test_packet_status_flags_v8_positive_but_unstable_packets():
+    module = load_script_module()
+    v6 = module.SplitResult(delta_vs_null=-11)
+    v7 = module.SplitResult(delta_vs_null=-25)
+    v8 = module.SplitResult(delta_vs_null=16)
+
+    assert module.packet_status(v6, v7, v8) == "v8_positive_but_packet_transfer_unstable"
