@@ -1,0 +1,34 @@
+{
+  "audit_path": "output/leakage_overfit_audit_v5_merits_108_108_tuned.json",
+  "audit_sha256": "9001aa4000b2e70e50621403094b17fb3518488668304692c71de84093d2035e",
+  "audit_summary": {
+    "prior_case_overlap_count": 0,
+    "same_case_source_flag_count": 0,
+    "source_date_leak_count": 0,
+    "tuned_row_count": 79,
+    "unseen_guard_failures": [
+      "79 prediction rows have splice/intervention labels."
+    ],
+    "unseen_guard_pass": false
+  },
+  "created_date": "2026-05-19",
+  "freeze_label": "cases_v5_merits_108_108_tuned_holdout",
+  "interpretation": "Frozen tuned v5 merits artifact only. This is not unseen predictive accuracy because row-level interventions were promoted after inspecting misses; use it as an intervention library and benchmark ceiling artifact.",
+  "model_ladder_observation": {
+    "llama3.3:70b-instruct-q4_K_M": "Materially improved resistant Federal Rules, Section 2255, Ex Post Facto, Bost standing, and Kavanaugh rows at higher latency.",
+    "qwen2.5:72b-instruct-q4_K_M": "Fixed final Barrett/Alito duplicate-conviction miss after llama 70B remained incorrect.",
+    "qwen3.6:35b": "Fast iteration model; reached most rows but stalled on hard legal-characterization misses."
+  },
+  "next_required_step": "Freeze the learned intervention policy and replay it on a fresh v6 unseen merits split or a predeclared no-miss-inspection validation set.",
+  "reference_cases_path": "evaluation/cases_v5_merits_unseen.jsonl",
+  "reference_cases_sha256": "65290532d0438b32c3552e191ccf597718a11bce5a15f13c87b0131dac23245f",
+  "reference_predictions_path": "output/backtests/predictions_cases_v5_merits_predeclared_module_gate_v31_barrett_alito_ball_qwen25_72b_cached_seed7_temp0.jsonl",
+  "reference_predictions_sha256": "c194af3d7fbf529ab0b18d2db2107c1ae22bfed1a0367126b24a8ef21bb29a75",
+  "reference_result": {
+    "accuracy": 1.0,
+    "correct": 108,
+    "total": 108
+  },
+  "reference_score_path": "output/backtests/score_cases_v5_merits_predeclared_module_gate_v31_barrett_alito_ball_qwen25_72b_cached_seed7_temp0.json",
+  "reference_score_sha256": "ce2c0f0e52d36f3ce4e4669d2572de9a1cf8a6115e7ea4229a1c2e1ef4f6a1f9"
+}

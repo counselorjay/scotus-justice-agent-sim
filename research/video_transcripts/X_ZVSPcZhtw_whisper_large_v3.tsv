@@ -1,0 +1,2394 @@
+start	end	text
+0	5120	Today I'm here with Eric Zhang, who was most recently vice president of AI at 1x Technologies,
+5560	9320	before that senior research scientist at what is now Google DeepMind Robotics.
+9780	13480	And you've been on sabbatical for the last few months. One of the things you've been doing
+13480	19960	is rebuilding and improving and hacking on AlphaGo. And so today what we're going to do is
+19960	23880	you're going to explain building AlphaGo from scratch and what it tells us about the future
+23880	29320	of AI research and development. But before we get to that, why is AlphaGo interesting?
+29320	33160	Why is this the project you decided to do on sabbatical rather than just hanging out at the beach?
+33480	35580	Sure, yeah. I like making things.
+36080	40240	And AlphaGo and Go AI is one of those things that really got me into the field.
+40440	46460	When I saw the kind of early breakthroughs on AlphaGo in 2014, 2015, 2016, and so forth,
+46580	50500	it was just profound to see how smart AI systems could become
+50500	55600	and the kind of computational complexity class that they could tackle with deep learning.
+55600	66600	This is a problem that has long been understood to be kind of intractable for a search, and yet it was solved through deep learning.
+66600	71600	And so that was quite mysterious to me, and I've always wanted to understand that phenomenon a little bit better.
+71600	79600	My training is often in deep neural nets for robotics, where the decisions made by the neural networks are a bit more intuitive.
+79600	86480	go is a sort of problem where the the decisions are actually the result of a very very deep search
+86480	90960	and it's always been very mysterious to me how like a 10-layer network can sort of amortize the
+90960	96640	simulation of something so so uh so deep in the in the game tree yeah interesting so if you plot out
+96640	101520	how much compute it took to build various iterations of strong go bots over the years
+101520	107600	you can see that in 2020 there was a open source project called katago by david wu from jane street
+107600	113920	who basically achieved a 40x reduction in compute needed to train a really strong Go bot, Tableraza.
+114380	118240	I'm not certain if it's stronger than AlphaGo Zero or Alpha Zero or Mew Zero,
+118480	119560	but it's very, very strong.
+119700	123460	And this is what most Go practitioners today train against when they're playing in AI.
+124100	128300	And thanks to LLM coding, what took a whole team of research scientists at DeepMind
+128300	133620	and millions of dollars of research and compute can now be done for a few thousand dollars of rented compute.
+133960	136280	Okay, I guess we should first discuss how Go works.
+136280	136680	Great.
+136680	138440	So yeah, how does the game work?
+139000	144280	So the game of Go is a very simple one that can be implemented quickly and easily in a computer.
+145240	148680	The objective of the game is basically to put down black and white stones
+148680	151880	and try to occupy as much territory in the game as possible.
+151880	155400	So I might start by putting down a black stone. Black always goes first.
+156600	160440	And so the way you capture an opponent's stones is that for every intersection,
+160440	164680	if you can surround all four of its neighbors with your stones,
+165400	172120	then um then this one is sort of cut off from oxygen if you will and then it uh it is it is a
+172120	177480	dead stone so so then now i control these four stones as well as this empty intersection here
+177480	182120	so there's like slight variations between chinese japanese and what is called trump taylor rules
+182840	187480	trump taylor rules are designed to be completely unambiguous for go so this is what all go ais
+187480	193000	train against and resolve against so in typical go like when the humans play you're actually not
+193000	197880	allowed to put this white stone down here it would be instant suicide in trump taylor it's actually
+197880	201560	fine you put it down and then it immediately resolves to death so the outcome is sort of
+201560	205880	the same let's go ahead and start over and play play a few stones and then i'll explain some more
+206520	214840	so i'll just start there all right i'm like basically playing randomly here but i'm trying
+214840	217640	to get around your stones and see if i can sounds good by them
+225400	231240	so this move basically exposes one empty neighbor for your white stone and it's very akin to
+231240	236040	a check in chess where if you don't respond immediately by putting one here then i can
+236040	240120	immediately capture this i see okay because it is it is sort of the diagonals that determine
+240120	244920	whether it rounded the cross section not the daggers so so this one is surrounded on three
+244920	249560	sides yeah and so um you're at threat of losing that stone if you don't play one immediately there
+251080	254520	now you can see that i'm starting to pressure you because by putting a stone
+255080	261800	uh here now you are forced to um put one here otherwise you would have this two block yes
+261800	266440	to yourself and then if you think think through like what happens if you were to respond here
+266440	271560	you can probably search into the future and deduce what I'll do in response once you do that.
+271560	275240	You have a lot of confidence in my abilities, but I'm guessing you'd put the black here.
+275240	277400	That's right. And then I would capture all three of these stones.
+277400	280680	So I should just assume that this is gone, this little block is gone.
+280680	286200	Yes. So in Go, it's actually okay to let an opponent capture some stones if, for example,
+286200	290840	it allows you to position to capture more stones in somewhere else on the board. And this is what
+290840	295720	makes Go a very beautiful game is that you can kind of lose the battle but win the war.
+295720	302620	And as the board size increases, the complexity of these kind of like micro versus macro dynamics gets more interesting.
+302940	304140	Presumably you'd put one here.
+305740	309240	And so now I would capture this entire group and this would be mine.
+309820	317620	Okay, there's one more case that I want to demonstrate, which actually I had a bug in my code recently, which is the following situation.
+318040	320800	So let's consider a formation like this.
+320800	323660	And then we have other pieces on the board in play or whatever.
+325720	330340	And so let's talk a little bit about how the game ends.
+331760	335280	In this territory, who controls these areas?
+335380	336160	Is it white or is it black?
+336980	337460	White.
+338140	341020	It's actually black because I have actually surrounded this whole area.
+341240	341400	Yeah.
+341600	343240	And it's very...
+343240	345420	Assuming I have other black stones here,
+345580	349900	it's actually very hard for you to break this out of the control of these stones.
+349920	354400	So when the final score is tallied, would these ones also count as being in...
+354400	355040	Yeah, great question.
+355040	358940	So this is where different rule sets have different ways of scoring.
+359080	363080	And so we should talk a little bit about how you resolve scores between humans
+363080	365260	and how you resolve scores between computer code.
+365780	369200	Because there's actually some ambiguity in how humans evaluate this.
+369600	371780	So most humans would look at this board configuration
+371780	375080	and conclude that black has kind of totally surrounded white,
+375220	376520	and so white has no chance of life.
+376720	379880	We could play out more here, but then at the end, I would capture everything.
+380760	383440	However, if you have a way of breaking this formation
+383440	385620	and connecting Y to something outside of it,
+385760	386620	then it can flip, right?
+386660	388120	And so this is where it's, you know,
+388340	390680	a little bit hard for a computer to decide
+390680	391660	these kind of things, right?
+391700	393060	So how do humans do it, right?
+393080	394180	Like, it's worth thinking a little bit
+394180	395380	about how humans resolve this
+395380	396760	because this will actually map later
+396760	398380	to how we think about the deep neural network.
+400060	401600	Humans basically say,
+402100	403460	I think the game is done.
+403640	404980	And then you have to also say,
+405080	405860	I think the game is done.
+405960	406980	And then we'll say, like,
+407320	408840	I think these are my stones.
+409120	409840	And then you have to agree.
+409840	411300	If you don't agree, then we keep playing.
+411300	412300	Yeah.
+412300	418720	So essentially, once two humans, their so-called value function, agree on a consensus, then
+418720	420980	the Chinese rules result that.
+420980	421980	Yeah, interesting.
+421980	428020	So in Trump-Taylor scoring, it's perfectly unambiguous, so it can be decided algorithmically
+428020	429180	by a computer.
+429180	434740	So if let's say you have this at the end game, the way you score this is that you first count
+434740	437860	how many stones you control, and that's unambiguous.
+437860	443300	Then you count how many empty intersections that are not touched by your opponent's stones.
+443300	447800	So these intersections would not count for either player because all of these intersections
+447800	451160	are connected to both white stones and black stones.
+451160	455840	If this were like this, then white would get three points.
+455840	462000	Now this is a little odd because a human would know that white is actually losing these points.
+462000	465880	But Trump-Taylor's scoring would consider white to have all of these points as well
+465880	466880	as these points.
+466880	467720	Got it, okay.
+467720	469940	So that is a very big difference
+469940	472480	in how Computer Go scores things
+472480	473920	and how humans score things.
+473920	475300	How does the game end?
+475300	478560	The game ends when either a player chooses to resign
+478560	480940	or both players pass consecutively.
+480940	481780	Cool. Yep.
+481780	482600	So that's the rules.
+482600	483480	Nice.
+483480	485540	All right, now help me correct this with AI.
+485540	486920	Great, okay.
+486920	491000	Let's understand how AlphaGo actually works
+491000	492020	and how somebody in the audience
+492020	492940	might be able to implement it.
+492940	493780	Great, yeah.
+493780	495760	Let's start with kind of an intuition
+495760	500760	about the underlying search process used to make moves.
+501080	504040	And we'll layer on ideas from deep learning
+504040	506300	to make it much more efficient and attractable.
+506300	509800	So Go is a game where there's just two players.
+509800	511600	We're gonna draw a person here,
+511600	513340	and we're gonna draw an AI here.
+514580	518080	And let's say this person is playing black,
+518080	518960	so they go first.
+518960	520820	So we're gonna draw.
+524360	525200	They go here.
+525760	530360	And then now the AI is going to make a move based on what it sees here.
+530360	534700	So there's a question of like how you encode these inputs into the AI.
+534700	539900	Maybe you could use ones and zeros, but you want to represent, you know, black, white and empty.
+539900	542600	So you would need at least three different values here, right?
+542600	545200	So maybe you can use zero ones and twos or something.
+545200	555740	So the AI might see something like, you know, zero, zero, zero, zero, one.
+555760	563200	Great.
+563200	566380	So this is the input to the AI on its turn.
+566380	570100	So the AI can choose, let's just pick three possible random moves that can go and I just
+570100	571440	drew these at random.
+571440	573200	And so which move is best here?
+573200	576160	Well, we don't know until the game ends.
+576160	579580	Go does not have any kind of local reward of which move here is good.
+579580	582960	And this is what makes Go a very difficult game is that you don't actually know who won
+582960	585000	until you really get to the end of the game.
+585000	586540	So how deep is this tree, right?
+586540	595860	Well, in a 19 by 19 Go board, there are roughly to the order of 361 moves on any given move.
+595860	599800	And of course, as it fills up, you have less moves.
+599800	605400	And the number of steps in the game can be somewhere from 250 to 300 moves.
+605400	609440	And maybe experts might decide to end the game well before that.
+609440	612780	But under Trump-Taylor scoring, you actually have to play things all the way to the end.
+612780	620140	could be like 300 moves or something right so like 300 um like depth of the tree yeah so if you keep
+620140	625260	on expanding possible moves here so in in this move the ai is going and then you know here the
+625260	639260	human would go and then you know there's there's some and so forth you can find that like essentially
+639260	645340	what you end up with is an enormous explosion in the possible game outcomes originating from
+645340	652700	just this one state so this is something to the order of like you know 361 to 300 power of 300
+652700	657980	which is far more than the number of atoms in the universe right like it's it's just uh it's just
+657980	663100	and of course actually there are redundancies and symmetries so it's not actually 300 but but that's
+663100	667660	sort of the if you were to do a naive tree where there were no merging of children then actually
+667660	671900	you end up with a tree about this big what do you mean by merging of children right let me uh use
+671900	679180	this board here so if we start here and then you play here and then um i play here and then you
+679180	687020	play here that is equivalent to i start here you play here i play here yeah and then you play here
+687020	691740	right yeah so so both of them arrived at the same spot but through different paths so this child
+691740	696220	node can be thought about as a shared ancestor yeah and i guess it's not 360 it starts at 361
+696220	701340	but it decreases by one each time and the branching factor decreases by one each time yes yes but in
+701340	706940	any case this is a very very very large tree and this is also why you know computer scientists for
+706940	711260	many years thought that go was not a tractable problem this century because the amount of
+711260	716540	compute you would need to exhaustively search every possible possibility is just too large
+717340	722780	if you could go is actually deterministic game so on any given state you can actually compute
+722780	727900	what the best possible strategy you can make is in order to win the game.
+727900	730140	You can search all the possible futures where you win
+730140	733340	and then just make sure you always stay in that set of futures.
+735260	739380	So AlphaGo's kind of core conceptual breakthrough was using neural nets
+739380	742100	to make this search problem tractable.
+742780	745700	So before we get into, you know, how neural networks are involved,
+745700	750820	let's talk a little bit about how we can, you know, assuming we had a powerful enough computer
+750820	754220	search this tree to find the best move.
+754760	758120	So in the beginning, you're not going to build out the whole tree
+758120	760760	because storing that tree would be very expensive.
+761220	763900	Instead, you might do something like interactively figure out
+763900	767420	which leaves of this tree are worthy of exploring
+767420	770220	and expanding into the future to see what else is there.
+770780	775320	So there are some early algorithms in bandit literature
+775320	779880	like UCB1, which is not exactly appropriate
+779880	786680	for a you know sequential game like go but very much inspired the action selection algorithm used
+786680	794120	in in alpha go so ucb1 looks like on every move we're going to take the best action or you know
+794120	805080	the arg max over a that maximizes um you know the q of a and i'll explain what q of a is in a moment
+805080	808200	plus some sort of exploration bonus.
+813720	817200	So on every node, we're going to track a few quantities.
+817860	819800	So let's consider each of these a node.
+819900	824460	This is the root node, where you're making decisions from.
+825180	826900	And these are the children of the root node.
+828580	832480	And we're going to say each node is basically a data structure
+832480	842520	that is, it stores a visit count of this node, this child node.
+843760	845500	Is how often the parent visited this node.
+845640	846960	Yes, and we'll call this an action.
+847040	849620	So one thing that is easy to trip on is like,
+849660	853900	if you come from robotics or other kinds of reinforcement learning,
+853900	855380	where are the actions, right?
+855380	856380	I'm only talking about nodes.
+857120	858600	Nodes here represent states.
+858780	861460	And because this is a perfectly deterministic game
+861460	865220	with no randomness, you can actually just infer the action based on the child.
+865220	867960	So if I go here, that implies an action.
+867960	869500	And this is the state that we resolve.
+869500	876220	So the LLMs, if you ask to vibe code a MCTS implementation,
+876220	878220	it'll most likely design the right data structure here.
+878220	881300	But it's sort of a chef's choice.
+881300	883800	You can actually rewrite the tree structure however you like.
+883800	887580	This was what Claude 4.6 wrote for me when I asked it,
+887580	889220	and it was a very reasonable choice.
+889220	901120	So then Q represents the mean action value of this action.
+901120	904760	I'll use a subscript a to denote that this corresponds to
+904760	908900	taking a specific action to get here from the root node.
+908900	912380	So if we have root,
+912380	916240	basically taking a gets us to this node here.
+916240	918240	Then we're going to also store
+918240	921420	the probability of taking this action.
+921960	924060	Again, from the parent.
+924060	925160	From the parent, yes.
+925160	927420	What are the odds that we sample this one?
+927420	929660	This will become relevant later.
+929660	931760	We've talked about a deterministic tree for now,
+931760	934160	so I'll bring probabilities into this later.
+934160	938160	Then finally, we have a dictionary of children,
+938220	941600	which is just more of these notes in
+941600	945080	a classic linked list style reference tree.
+945080	949440	So, this is the basic data structure to implement a tree.
+949440	953080	And in AlphaGo, they use a slightly different action
+953080	956260	selection criteria called PUCKED.
+956260	960480	And it's short for predicted upper confidence with trees.
+960480	966600	And this is basically when you select which child to take,
+966600	973800	you do argmax A of Q of S A.
+975080	992580	So the equation and forms are actually pretty similar.
+993860	995640	These are both scoring criteria, right?
+995680	997240	Like you want to argmax this quantity
+997240	998440	and you want to argmax this quantity
+998440	999720	to determine which action to take.
+1000000	1001400	So let's break down the intuition
+1001400	1003140	of like how you select actions here.
+1003140	1005940	This is the mean action value,
+1005940	1008980	so how good is a given child on average.
+1008980	1011900	If you actually knew the whole tree,
+1011900	1014780	then this is all you need to select the best action.
+1014780	1016020	You don't really need to do more than that.
+1016020	1018420	But if you're interactively building this tree as
+1018420	1021260	you're figuring out what the Q values should be,
+1021260	1024520	then what you have to do is occasionally try some other actions
+1024520	1027140	as a sort of explore versus exploit trade-off.
+1027140	1030240	So in both UCB and Pucked,
+1030240	1036400	there is this term here that basically rewards taking actions that you haven't taken before
+1036400	1041520	so as we mentioned before each node stores the visit count of taking that specific action right
+1041520	1047040	so everything is initialized to zero and so for a given action let's just say like call it and like
+1047040	1054880	action a um initially it's zero and and so as n is increasing if if let's say we've already made 10
+1054880	1060880	um 10 action selections from that root node but we haven't picked a yet then this term actually
+1060880	1067200	starts to become quite large for a yeah right and conversely if we have chosen a 10 times out of 10
+1067200	1072080	then now this term is quite small it diminishes very quickly and the same thing is actually true
+1072080	1080400	here just make sure i'm understanding it maybe i can uh put it in my own words let's just focus
+1080400	1084880	on UCB, what we're saying here, you can think of it conceptually as two different things,
+1085520	1090880	the queue and then this exploration term. Let's just be clear about what queue is. Queue is
+1090880	1094720	basically saying, hey, once we do these rollouts, so you're actually running all these simulations,
+1094720	1099440	you go down the tree and then you figure out, okay, if I end up at the terminal value of this
+1099440	1105120	tree, do I win this game or not? And then you do this, you average whether I win this game or not
+1105120	1112080	across all the you know the leafs of this tree from starting from this node that average you
+1112080	1116640	put in q correct and so you're saying the q is basically representing will i win this game or not
+1116640	1120640	uh what is the probability i'll win this game starting in this node that's your sort of um
+1121200	1125600	that is your sort of exploit that is like saying i've run these simulations i think this is a good
+1125600	1132080	move or not and then this other term is saying um have i explored this branch enough yet relative to
+1132080	1135920	the other actions I could be exploring, or I have already explored.
+1136800	1140080	If I haven't explored this branch yet, maybe I think it has a low score, but I just haven't
+1140080	1148000	explored that many leaves down this node in this tree. So I should maybe try this, even though the
+1148000	1152800	queue, this sort of exploit is telling me that this is not that valuable. And because ln of n
+1152800	1162480	grows slower than n uh basically as over time you will move from the arg max being dominated
+1162480	1167280	by this exploration term which is the second term here to the arg max being dominated by the
+1167280	1171600	q term which is like okay i've done enough simulations i'm quite confident that like
+1171600	1178480	this is the branch to go down yes that's right so um the motivation for ucb was to come up with an
+1178480	1183760	algorithm where if you don't know the payoff of the arms uh the different actions you can select
+1183760	1189440	to begin with this uh strategy basically with given some exploration term here bounds your
+1189440	1194960	regret in terms of how wrong you can possibly be yeah um i don't know the proof i don't also know
+1194960	1199200	if this one is proved to have a logarithmically or or like uh you know square root bounded regret or
+1199200	1202800	anything but i think the algorithm was just derived to look something like this and you can
+1202800	1206480	tell that these terms are they grow a little bit differently and this is actually just to account
+1206480	1210640	for the fact that go has many more actions in every given move compared to your standard banded
+1210640	1216400	problem so one small clarification to make is that you talked a little about simulations on
+1216400	1221440	probabilities and forth we should remember that go fundamentally is a deterministic game so the
+1221440	1228480	notion of like where does the notion of probability come from here right um if you had a very powerful
+1228480	1234720	computer there is no probabilities you just you can just compute the true average of what the
+1234720	1241520	mean action value is so where does the probability come in well it turns out that um uh as in you
+1241520	1248320	know computer go before alpha go we've always done some sort of monte carlo method where we have some
+1248320	1256400	we we take the expected q value averaged over a randomly selected tree and that randomly selected
+1256400	1262800	tree is where probabilities come in so the interpretation of q is what is the expected
+1262800	1269360	action value under the random distribution induced by some random search process.
+1269360	1270160	Makes sense.
+1270160	1274560	And so where does the random search process come in? That's where p of action comes in.
+1274560	1275360	Yeah.
+1275360	1279680	So if we assume a very naive algorithm where you have a uniform probability of taking any
+1279680	1286560	valid action, then this would just be one over the number of valid moves in this setup. And you would
+1286560	1290440	you would be kind of taking this average over this very diffuse tree.
+1290440	1294740	And this is a valid integral you can take, but it's very slow,
+1294740	1298120	because you're gonna consider a lot of trees that have very low value.
+1298120	1301500	And it's essentially almost like a important sampling problem,
+1301500	1305240	where you want to, there's only a few actions and
+1305240	1308460	sort of paths that can contribute high value, and
+1308460	1309800	almost everything else is low value.
+1309800	1312240	So that's sort of a tricky problem here.
+1312240	1319840	Okay. So this is the action selection criteria for how you decide which moves to move down.
+1319840	1326340	Now, as you move down in tree search, you will eventually run into a node where it's
+1326340	1330280	quite clear you've won or lost, right? At the very, very end of the game when there
+1330280	1337120	are no valid moves to play left under Trump-Taylor scoring, you can decide whether you won or
+1337120	1346640	lost right so you either win or you lost and so this is basically um you know the the final return
+1346640	1356320	of the whole game right um and so the the question here is like we can assign a um a value u to a
+1356320	1362800	terminal leaf node of the tree but how do we assign the values for nodes prior to that the parents
+1362800	1369980	and it turns out um you know what you simply do is you just take the um your mean action value
+1369980	1375440	is essentially your average so let's suppose these were leaf nodes um sorry these were all
+1375440	1383160	leaf nodes the the mean action value of this node you know this action here is just the average of
+1383160	1389260	whether you won or lost at the leaf nodes and uh correspondingly you can kind of walk up the chain
+1389260	1394860	and say like well the mean action value of this node let's call this like qb and this is action b
+1394860	1400700	is just the average of a weighted average of these ones here yeah right and and the weighted average
+1400700	1405420	is um it could be dependent on if you have a different sampling distribution or not but that
+1405420	1409900	the basic intuition is that you want to resolve the game where you have a deterministic win or
+1409900	1415420	lose and then you can kind of go backwards uh this is called the backup step and assign values to
+1415420	1422460	these uh these these these nodes or actions um corresponding to the averaged over over the final
+1422460	1429020	terminal okay so um if you were to do this without neural networks it would still be intractable
+1429020	1435020	um you would you would have trouble finding you know which um actions to sample a lot of the
+1435020	1438780	actions would contribute very low value especially if you're like you know trying to fight your way
+1438780	1443180	out of a losing position and only a few actions give you high value so the search in practice is
+1443180	1446260	is still very, very expensive.
+1446260	1450320	But the idea is that if you can, because Go follows a tree
+1450320	1453660	structure, you can actually inform
+1453660	1456120	a very good estimate of the value of this node based
+1456120	1460340	on the values of downstream, assuming they're all correct
+1460340	1462320	and assuming you've searched deep enough.
+1462320	1465780	Your explanation earlier about the sorts of states
+1465780	1467660	where it's obvious to a human who's going to win,
+1467660	1471120	but it's not obvious to, or like you deterministically
+1471120	1472640	still had to play it out, actually
+1472640	1480160	of the intuition of why the value function both is trainable and two why it's necessary in order
+1480160	1485600	to actually be able to learn this game effectively and maybe it's worth defining value in the first
+1485600	1491440	place but sounds good yeah yeah so we talked about uh you know this u value being you know your final
+1491440	1497040	resolution of whether you want or loss and this is the terminal leaf node condition um now humans
+1497040	1500480	don't play all the way to the sort of edges of the the tree the leaves of the tree right they
+1500480	1506500	They kind of stop some dozens of moves before, maybe even 100 moves before in sort of high
+1506500	1507500	level play.
+1507500	1509180	So how do they know?
+1509180	1514260	You can think about humans as implicitly having a neural network called a value function that
+1514260	1525680	basically takes in a board state and then it kind of evaluates key win.
+1525680	1529280	And so the human glances at the board and they know like, I'm probably going to lose.
+1529280	1533640	And they're essentially running a neural network that looks at a board and implicitly they
+1533640	1539700	are amortizing a huge number of possible game playouts and taking that average and then
+1539700	1542960	deciding whether the board is winnable or not and then whether they should concede or
+1542960	1544780	you know keep playing or not.
+1544780	1545780	And this is remarkable.
+1545780	1553380	If you think about like the beauty of something like this, it's like a neural network in a
+1553380	1559780	human can somehow do all of this simulation at a glance and then just know like within a few
+1559780	1564580	seconds without actually playing every single game logically based on just kind of like crystallized
+1564580	1568640	knowledge and experience that like they can do this and so this gives us a hint that like in
+1568640	1574880	games like go there are ways to basically radically speed up the search process and this is one of the
+1574880	1581340	fundamental intuitions behind why alpha go works is that you can train a value function to look at
+1581340	1586940	board and quickly resolve the game without playing out all of these trees into the you know into a
+1586940	1593980	very deep search depth yep makes sense i will say for the audience um i sort of found uh
+1595900	1599100	for previous episodes when i was prepping and it seemed somewhat relevant to understand how
+1599100	1603340	alpha go works i would find it very very confusing and but it's the kind of thing
+1603340	1607820	where once you understand the problem in this way and then you'll build the next few pieces
+1607820	1612300	it is actually much more understandable and it will make a lot of sense and it's okay to be
+1612300	1617100	confused right now uh but it's it's probably simpler to understand by the end of this lecture
+1617100	1622140	than you anticipate so i'll just make that note for the audience uh yeah the important intuition
+1622140	1626220	at a high level just to you know step back about where we're going with all this is that um
+1626860	1631900	classically for games like go you could build a tree but we don't have computers powerful enough
+1631900	1639500	for that yeah and um estimating the value of every action that you could possibly take is also hard
+1639500	1645100	because you don't know until the end of the game you could take averages by playing them to the end
+1645100	1649740	but that's also hard because you don't know which actions to take to sample these averages so
+1650380	1654620	conceptually there's kind of two problems there's the breadth of the tree and then there's the depth
+1654620	1659660	of the tree and alpha go gives us a way to basically uh shrink both of those to be very
+1659660	1665660	attractive yeah that's that's essentially the kind of core idea behind it okay so we uh we take this
+1665660	1669820	idea that like you know humans can glance at a board and instantly predict whether we win and
+1669820	1674140	maybe that gives us the opportunity to really truncate the how deep we search yeah and then
+1674140	1681260	you know we also know that humans can look at a board and um and uh decide you know
+1683180	1689500	um what what boards you know like intuitively at a glance what moves might be good on a
+1689500	1694060	go board right so so these are kind of two things that we can use deep neural networks for to
+1694060	1698700	accelerate this search process um let's go back before we talk about neural nets let's just go
+1698700	1702860	back to how this play out works so we've only talked about making one move right so so the ai
+1702860	1709900	looks at this encoded go board it has a tree it searches for you know deeply into the tree to find
+1709900	1713980	out which of its actions might be the best and then it takes that action and then now you know
+1713980	1720060	it goes back to the human so maybe now the human sees a go board that looks like you know like this
+1720700	1728140	and um and then they um they make their move so maybe they put um they put their stone here
+1729580	1737180	and then now we um we go back to the ai which now looks at a new encoded board
+1743980	1751500	So I've used two to denote the AIs playing as white and one to denote the human playing
+1751500	1753160	as black and zero as empty.
+1753160	1759660	And then now on the AI's turn, it does the MCTS tree search all over again from scratch.
+1759660	1764160	So it throws away this old tree that it searched last round and now there's a new root node
+1764160	1767680	and it begins to search a new.
+1767680	1768680	And then so on and so forth.
+1768680	1775080	mcts is basically a you can think about it like a search algorithm that is um deciding what moves
+1775080	1783000	to play best aided by neural networks um and and it's it's done on every every move okay great so
+1783000	1788040	let's talk about the neural network part of this and while you're racing another sort of thing
+1788040	1793720	that was important for me to understand was this mcts data structure with nodes and children's of
+1793720	1801640	of nodes and whatever. This is done per move and reinstantiated once a move is made. So
+1801640	1807020	a human makes a move, then the AI looks at this and is trying to basically run a bunch
+1807020	1811960	of simulations to figure out, okay, what move should I make next? And those simulations
+1811960	1817900	just... A simulation is basically like exploring one more node in this MCTS tree. And at the
+1817900	1825660	end, once all this, you know, you run a thousand simulations, that informs then this, I guess
+1825660	1830080	as you will explain, this probability of what move to make next.
+1830080	1831080	That's what you store.
+1831080	1834260	You sort of choose the best move given those probabilities.
+1834260	1835640	You discard all of that.
+1835640	1840140	Then the next player makes a move and you restart this process at the beginning of every
+1840140	1841140	move.
+1841140	1842140	Correct.
+1842140	1843140	One small addendum.
+1843140	1844280	You don't discard all of that.
+1844280	1846520	You keep one thing behind that we'll use later.
+1846520	1847520	Yeah.
+1847520	1848620	Just like I did for Reiner,
+1848620	1850240	I wanted to make flashcards for this episode
+1850240	1852280	so that people could retain these concepts.
+1852280	1855040	And ideally, an LLM could generate some candidates
+1855040	1856340	for me to then refine.
+1856340	1858400	But to actually get high quality suggestions,
+1858400	1860840	I needed to design a whole pipeline
+1860840	1863400	where the AI could take and ingest screenshots
+1863400	1865240	of the blackboard and the right timestamps,
+1865240	1868460	and then make SVG diagrams in case visuals were helpful,
+1868460	1870640	and then run their writing and drawing through a critic,
+1870640	1873420	and then revise the card in response to this feedback.
+1873420	1874900	It's very hard to accomplish this
+1874900	1876840	just by sacking LLM calls.
+1876840	1879160	This sort of step-by-step recipe works much better
+1879160	1881080	if you have a durable agent that's been engaging
+1881080	1883660	with the task across all the previous stages.
+1883660	1886920	So I use the cursor SDK to spin up an agent for each card.
+1886920	1888600	The cursor hardness saved me a bunch of work
+1888600	1890720	in designing some custom context scaffold
+1890720	1893520	or figuring out how to design tool calls
+1893520	1896500	for taking screenshots or making animations.
+1896500	1898040	These agents all run in the cloud,
+1898040	1900780	so I don't have to worry about leaving my laptop open.
+1900780	1903000	I just get an email when I have candidates to review.
+1903000	1907740	You can check out my cards at flashcards.dwarcash.com.
+1907740	1909780	You can start building with the agent's SDK
+1909780	1913280	at cursor.com slash dwarcash.
+1913280	1915340	Okay, so now we have a basic intuition
+1915340	1917620	of how moves are made with search.
+1917620	1918880	We're gonna talk about how neural networks
+1918880	1921560	can speed this up by providing an analog
+1921560	1923240	to like the human intuition.
+1923240	1924480	So there's two networks.
+1924480	1926800	There is the value network,
+1927840	1932520	which takes in a state and it predicts,
+1932520	1933360	Am I going to win or lose?
+1933360	1935020	It's a binary classification problem.
+1936960	1942660	Then we're going to have a policy network, which induces a distribution
+1942900	1944580	over good actions to take.
+1945280	1949680	So, um, I'm going to draw a one-dimensional flattened move distribution, but this
+1949680	1952800	is really like, you know, a, a square kind of grid, right?
+1953040	1960100	So, um, so maybe like it thinks actions are like, these are the kind of probability
+1960100	1961620	distribution over good actions.
+1961620	1965220	And both of these are categorical classification problems, right?
+1965220	1969040	So you can train this like any classifier with deep learning,
+1970400	1972480	cross-entropy, loss, that kind of stuff.
+1973180	1977200	So the specific architecture does not actually matter too much.
+1977300	1980740	I tried a few different architectures, Transformers work, ResNet's work.
+1980880	1985640	For small data regimes, my experience is that ResNet still kind of outperform Transformers
+1985640	1988780	and kind of give you more bang for the buck at lower budgets.
+1989060	1990180	But this may not be true.
+1990180	1990740	Why is that?
+1990740	1994100	They provide the inductive bias of local convolutions.
+1994800	2001000	And generally, transformers start to outperform residual convolutional networks when you want more global context.
+2001400	2001680	I see.
+2001680	2008700	So one interesting finding from the Carago paper was that they found it actually quite useful to pool together global features together
+2008700	2019980	and aggregate global features throughout the network to kind of give the network a global sense of how to connect value from one side of the board to another side of the board.
+2019980	2022060	What does it mean to aggregate global features?
+2022060	2028100	Yeah. So if you have a very large 19 by 19 Go board,
+2028100	2032000	and you've got some battles going on here,
+2032000	2034180	and you've got some battles going on here.
+2034180	2037080	When you pass this through a convolutional neural network,
+2037080	2040720	the receptive fields of the convolutional network are going to be
+2040720	2044900	good at computing local things and making that invariant.
+2044900	2047600	But they won't be able to
+2047600	2050080	connect these two features easily, right?
+2050100	2052060	They need to sort of be pooled together
+2052060	2053360	and attend to each other somehow.
+2054140	2056780	So the argument about why transformers
+2056780	2058800	are good for computer vision tasks
+2058800	2061360	like with vision transformers and so forth
+2061360	2063920	is that because they have a sort of global attention
+2063920	2064900	across the whole thing,
+2065060	2067180	they can more easily draw these connections.
+2067660	2069380	But you do need more data there
+2069380	2072760	so that you can kind of learn through data
+2072760	2075260	the sort of invariant local features.
+2075260	2076260	Got it.
+2076260	2079200	I've tried very hard to make transformers work for this problem because I was kind of
+2079200	2083300	curious if transformers would present some sort of breakthrough in Go and just remove
+2083300	2084680	a lot of those tricks.
+2084680	2087220	But to try as I might, I actually haven't figured out a way to make transformers better
+2087220	2089120	than Resonance for now.
+2089120	2092720	So one more tangential question.
+2092720	2097040	It makes sense why transformers with their like global pooling of information would be
+2097040	2100540	better if you need to consider information that is not just spatially...
+2100540	2108720	or yeah, CNNs give you a sort of bias that the things that are next to you are especially irrelevant.
+2109060	2110400	And then they're sort of aggregated up.
+2110480	2110960	Yeah, exactly.
+2111200	2111340	Yes.
+2111960	2116180	Okay, so for games where it isn't that relevant, what is happening locally,
+2116240	2117620	you just kind of have to consider the whole thing.
+2117940	2119320	You're saying Transformers would work better.
+2119320	2121980	How about games where, so we're talking about the spatial dimension.
+2122580	2127320	How about the temporal dimension where right now we're only considering the previous move
+2127320	2133480	because it is a deterministic full information game where um but what if it was something like
+2133480	2139800	poker or diplomacy where really a bluff they made a while back is sort of relevant to understanding
+2139800	2143960	now and isolating to decide to make your next movements you need to consider all those previous
+2143960	2148600	states would that then change the consideration of what inductive bias is most relevant to which
+2148600	2154680	architecture is most relevant right great question so go is a perfect information game yeah and in
+2154680	2161800	perfect information games there does exist a nash equilibrium strategy for which you can do no worse
+2161800	2168600	than any other strategy so if you know that your opponent has a particular bias like they they love
+2168600	2173320	to play aggressively you can actually in principle counter that specific strategy better than a
+2173320	2180600	national equilibrium policy but to counter any given strategy there does exist a single national
+2180600	2187160	equilibrium that can be decided solely using the current state so that that is a design choice that
+2187160	2191720	most go agents alpha go chose to do which in hindsight turned out to work very well because
+2191720	2197080	the uh nash equilibrium seems to be superhuman like like no human strategy seems to be able to
+2197080	2202040	beat it now there are variations of this where you would actually need to consider temporal history
+2202040	2206520	so and this is a very exciting research area that i would encourage people to kind of fork my repo
+2206520	2211640	and try these things out which is um if you were to play let's say 2v2 go then you actually need
+2211640	2216280	to model your partner's uh behavior and you like you may not have information on how they play
+2216280	2220600	so you need to aggregate some information on like how they play so that you can respond accordingly
+2220600	2226520	yeah right like these are uh situations where it's no longer a perfect information game yeah and then
+2226520	2230840	in those cases in games of imperfect information or partial observability then you do need some
+2230840	2236040	context to build a model yeah and and i think that's a place where things get very very exciting
+2236040	2242360	in terms of like self-play or you know diplomacy style yeah interesting okay so returning back to
+2242360	2245640	the neural network the architecture again is not super important you can get it to work with
+2245640	2250920	transformers you can get it to work with resnets i found that for low budget experiments uh resonance
+2250920	2255560	work a little better um you can also use kind of a carpathy style auto research hyper parameter
+2255560	2259960	tuning to make make your architecture pretty good and so so you don't have to worry too much about
+2259960	2264040	that you just need to sort of set up the problem so that you have a sort of target optimization
+2264040	2269640	yeah okay so we're going to pick just a somewhat arbitrary architecture that worked for for you
+2269640	2275720	know what i did but again this part is not super important um you have your encoded board state and
+2275720	2281080	uh we're gonna just choose to let's say do three uh three like you know similar to an rgb we're
+2281080	2286680	gonna have three kind of channels uh one channel to include black one channel to include white
+2286680	2294840	and then um and then uh one channel maybe to encode like um uh empties or um maybe like a
+2294840	2298520	masked region if you want to train on multiple board sizes i'm actually not going to talk about
+2298520	2302200	multiple board sizes for now that's a little bit too complicated so we'll just say like you
+2302200	2309080	know we've got this two or three channel uh rgb like image and then we go into a you know a resnet
+2309080	2316860	And then we have two branching heads.
+2316860	2323020	One head predicts the value function, and this is like a single logit.
+2323020	2325460	So this is like R1.
+2325460	2332600	And then we have the policy, which is R361.
+2332600	2336480	So this is the architecture.
+2336480	2342480	And we're going to basically train this to predict the outcomes of games given the board
+2342480	2346620	state and we're also going to train this to predict what are good moves.
+2346620	2353520	So the OG AlphaGo paper or called AlphaGo Lee initialized this network with a supervised
+2353520	2356600	learning data set of expert human play.
+2356600	2360360	Later they removed this restriction by having the model teach itself how to play well.
+2360360	2364920	But I find it actually from a matter of like implementation for your audience, super, super
+2364920	2369640	nice to always kind of initialize your your experiments to something that's easy and then
+2369640	2374200	like you know get the problem working before you know trying to bite off the whole thing and learn
+2374200	2379320	a tabular resume you generally want to kind of initialize just as in deep learning initialization
+2379320	2384120	is everything right um you always want to initialize your research project to something
+2384120	2388040	as close to success as possible especially if you're you know doing something new that you
+2388040	2391560	haven't done before like always pick something that works and then get it to do something better
+2391560	2396120	rather than start from something that doesn't work at all and then you know um try to make it work so
+2397320	2401080	um under that philosophy it's a great idea to start from something that like you know has a
+2401080	2406920	good initialization so we're going to take human expert plays um and train this model to predict
+2406920	2411480	um you know good actions right so we're going to take all of the winning games all the moves in
+2411480	2418520	which a human one and um sorry an expert one and then predict those actions and then uh regardless
+2418520	2422120	of board state like you know whether you want or loss you're going to predict the outcome yeah so
+2422120	2426680	you might be wondering like okay well some of the early boards you know where basically only one
+2426680	2432040	stone has been put down how could you possibly know whether who the winner of this game is right
+2432040	2437480	well if you have uh you know hundreds of thousands of games then in on average you'll probably see
+2437480	2441880	that boards that start like this have a sort of half of the games that branch off from this will
+2441880	2446040	win and half of the games that branch off of this will lose so that'll actually be fine when you
+2446040	2451880	train this model to predict those the logit will sort of converge to uh you know 0.5 and and so so
+2451880	2456440	for these for these things it's sort of expected that once you train the model a starting board
+2456440	2461240	state will look like 0.5 and then as you progress towards the end of the game it'll actually look
+2461240	2467480	something like you know if this is 0.5 the the win probability will sort of either go like this
+2467480	2473640	or it'll it'll go like this right and um and this is sort of your move number yeah
+2473640	2475060	Yeah.
+2475060	2477980	And so as you get hundreds of steps into the game,
+2477980	2480820	it becomes much more clear who's more likely to win
+2480820	2483580	or who's more likely to lose under your expert data
+2483580	2484800	distribution.
+2484800	2487300	I didn't understand the significance of why
+2487300	2489340	this way of thinking about value is especially
+2489340	2490880	relevant to the expert data.
+2490880	2492760	It is not relevant to the expert data.
+2492760	2494880	It's true for any data that you train it on.
+2494880	2496640	Yeah, so if you were to learn a tabular rasa,
+2496640	2499720	you would also expect this to fall out.
+2499720	2503540	So if you just do this, like, so imagine
+2503540	2509860	vibe coding alpha go and you um you you gather some expert data sets from like how to go online
+2509860	2514740	um or you you know you have a data set of human players and you train this model actually it turns
+2514740	2519140	out this model is already a pretty good go player it'll most likely beat most human players right so
+2519140	2524900	so like if you just take this policy recommendation and take the arg max over you know it's uh
+2527620	2532500	if this is the you know probabilities if you take the arg max and you just take this action as your
+2532500	2538020	go play it'll be a very very fast go player that doesn't think in terms of like reasoning steps
+2538020	2542340	it just kind of shoots from the hip and it'll be a very strong go player which is already quite
+2542340	2547620	miraculous if you think about like you know 10 neural network layers maybe under like
+2547620	2556100	3 million parameters can already do something that impressive yeah um and so you can start this way
+2556100	2559700	and it's important when implementing this to kind of just verify that this is probably true it's
+2559700	2562460	It's good to verify that your Go rules are implemented correctly,
+2562460	2566580	that you can run these simulations relatively quickly.
+2566580	2570540	And just as almost like a checkpoint,
+2570540	2571860	that you want to make sure that you can actually
+2571860	2575740	do this basic step before you try to layer on more complex things like search.
+2575740	2576640	Yeah.
+2578300	2581720	But yeah, we can do a lot better than taking the raw neural network and playing the moves.
+2581720	2585280	And this is how we can apply it to Monte Carlo tree search.
+2585280	2590460	So let's apply the neural network to improve Monte Carlo tree search.
+2590460	2592060	So we start with our root node.
+2598520	2604480	And we now have a four step iterative process to do MCTS.
+2604480	2607080	So this tripped me up when I was first reading the paper and
+2607080	2607980	trying to understand it.
+2607980	2612580	But essentially what we're going to do is we're going to choose a number
+2612580	2621140	simulations so like you know num simulations and this number varies this can be you know somewhere
+2621140	2628500	between 200 to 2048 i believe in um in the alpha go lee match they use tens of thousands of
+2628500	2632340	simulations per move because they really wanted to boost the strength of the model as much as possible
+2632340	2637700	yeah um but in training you don't actually need too many and katago i think uses something on this
+2637700	2641940	order as well do you know if they used if you watch a documentary they had a laptop out during
+2641940	2646420	the game yeah they didn't use a laptop itself it was like on some it was on some tpu pod i think
+2646420	2654020	yeah um but now honestly kind of unfair well uh like lee is not using like one e22 flops to do a
+2654020	2660340	move you know fair enough um interestingly enough modern go bots don't need that much compute at
+2660340	2667620	test time and what we'll actually find out as we talk about how the mcts policy improvement works
+2667620	2673620	is that over time the raw network actually takes all of the burden of that big tpu pod and just
+2673620	2677780	push pushes it into the network and and you can do auction all of that work with one you know
+2677780	2683460	neural network bypass um but but the tpu pod will always add the extra oomph on top and so that's
+2683460	2688340	what they wanted for the match so so we're going to pick this kind of like num simulations thing
+2688340	2695060	and for every simulation we're going to basically do several things simultaneously we're going to
+2695060	2698880	to see which moves are the best in the current tree.
+2698880	2701580	We're going to add extra leaves to the tree
+2701580	2703760	if we get to a point where we need to add a leaf,
+2703760	2706640	and we're gonna update the action values for the tree.
+2706640	2709180	So that's what every simulation involves,
+2709180	2711200	these kind of like four-step process.
+2711200	2714360	So the four-step process is basically selection,
+2716420	2717460	expansion,
+2719900	2721100	evaluation,
+2722360	2723200	and backup.
+2725060	2729240	So at the beginning of our Monte Carlo tree search,
+2729240	2731300	our tree is very basic.
+2731300	2733060	It only has the root node or
+2733060	2736280	our current board that our AI wants to play out.
+2736280	2741360	So we're going to basically select the best action for this.
+2741360	2743760	So when this root node is created,
+2743760	2746280	we also know that we can evaluate this under
+2746280	2748680	our neural network and get the quantities,
+2748680	2755040	V Theta as well as our probability over actions.
+2755040	2759960	And I'm going to say root.
+2759960	2766800	So for all of the actions here, we can create a bunch of children, right?
+2766800	2772460	So this one has, well, in this case, I'm drawing a three by three board with one board missing.
+2772460	2781280	So basically, there are eight possible children associated with this root node.
+2781280	2792260	like.
+2792260	2796180	And each of these has an associated probability of taking that action, right?
+2796180	2801520	So there's P8, P1, P2, et cetera.
+2801520	2805460	Okay, so at the beginning of our Monte Carlo tree search, we have our root node and we
+2805460	2807180	can initialize it with some children, right?
+2807180	2812080	we know the policy network evaluated on the root node gives us on a three by three board
+2812080	2817500	with one existing stone placed, eight possible children that this AI could take.
+2818540	2822060	So with each of the children, their policy network also gives us the probability of selecting
+2822060	2822500	that child.
+2823460	2826580	So the first step is to do the selection of the tree.
+2826660	2827840	And again, this is a very shallow tree.
+2827940	2830720	All we have so far is a tree of depth one, essentially.
+2830720	2837560	So our first move is to select by maximizing or argmaxing the Pucked criteria, which is
+2837560	2856740	basically QSA plus C Pucked times P of A divided by N over 1 plus NA.
+2856740	2863460	So for each of these, we're going to, you know, nA is zero for all the actions initially.
+2863460	2866300	n is zero.
+2866300	2872240	And so we're going to basically just, you know, pick according to this.
+2872240	2879160	Initially, what is going to be the, you know, chosen action here is most likely going to
+2879160	2883500	be biased towards, you know, the highest likelihood action here, right?
+2883500	2885980	Because these are sort of uniform for every bound.
+2885980	2891120	So let's suppose P1 was the highest probability node.
+2891120	2893440	So you selected this one here.
+2893440	2896340	Now you got to this node and you realize that it's not a leaf node, right?
+2896340	2901360	There are more, it's not a terminal game, so you cannot resolve the final resolution.
+2901360	2904960	So the next step that you do is expansion.
+2904960	2911480	So you will then run this node, this board state through the policy network.
+2911480	2913800	Note that this is the AI's move, right?
+2913800	2915760	Like AI is making this move.
+2915760	2919960	And so when we expand this tree, we're now thinking about what the human might do or
+2919960	2921820	any opponent might do.
+2921820	2927860	So this is like your opponent.
+2927860	2931080	The tree expansion process actually is completely...
+2931080	2936580	So when we evaluate the node here, we're going to now evaluate the node from the perspective
+2936580	2939800	of this player.
+2939800	2946640	So then this one has possible actions that we could take, and we expand basically the
+2946640	2947800	leaf nodes here.
+2947800	2952940	So for each of these nodes that we could arrive at, we're going to now check how good those
+2952940	2954700	nodes are.
+2954700	2962300	So maybe from here, like the human could play here, the human could play here, or the human
+2962300	2963300	could play here.
+2963300	2969080	And we're going to store essentially the v theta for each of these things.
+2969080	2980200	So v theta of node 1, or node 1 prime, v theta node 1 prime.
+2985680	2989140	And so we're basically using our neural network
+2989140	2993580	to make an intuitive guess of how good is this board
+2993580	2995380	from the perspective of this player.
+2995380	2999140	And fortunately, because it's a zero-sum game,
+2999140	3002700	it's easy to deduce that the value for this player
+3002700	3006480	at this step is just 1 minus the value from this perspective.
+3006480	3008540	So it's easy to flip the search process
+3008540	3011660	depending on which player you're at.
+3011660	3013620	And so this is the expansion step.
+3013620	3016140	You've taken a non-leaf node and expanded it
+3016140	3017500	and evaluated the value.
+3017500	3020160	And this is essentially a quick guess as to,
+3020160	3023780	like, if I were to play to the end, am I going to win or not?
+3023780	3027560	So you can almost think about the V theta as a shortcut for
+3027560	3030020	searching to the end of the tree for any given simulation.
+3032420	3035680	And then, this is essentially the evaluation step.
+3035680	3039340	We're evaluating the quality of each of these boards.
+3039340	3043160	In original AlphaGo Lee, they actually did something kind of interesting,
+3043160	3045640	which is that they took this value and
+3045640	3049740	they averaged it with the value of a real Go play out.
+3049740	3053840	So they actually played a real game from here all the way to the end.
+3054540	3058140	So I'm just going to draw this squiggly line to indicate some path.
+3058900	3066360	And they kind of play this all the way to Trump-Taylor resolution of a full board.
+3066780	3068280	And so this is like a 0 or 1, right?
+3073280	3076580	And so they took this value and they just averaged it with this one here.
+3076580	3091440	So the formula they did was like alpha times v theta of some node plus sort of like 1 minus alpha of a true randomly sampled playout.
+3095220	3097900	And you might be wondering, okay, well, how do they play this out, right?
+3098120	3103540	It would be very, very costly to do another search on this playout, almost like a tree within a tree.
+3103540	3104540	So they don't do this.
+3104540	3108700	Instead, they just take the policy network and play it against itself.
+3109020	3111260	So they just take this as both players, and they just play it all the way to the end.
+3112000	3118560	And this is something that helps ground the estimates here in reality,
+3118680	3121700	because you can get a single sample estimate of whether you win or not.
+3122020	3124900	You can think about in the endgame, where the board is almost resolved,
+3125180	3127080	that this one actually becomes quite useful,
+3127220	3133360	because the play according to the policy will most likely decide a pretty reasonable guess of the game.
+3133360	3137860	and so you're not facing a problem where this one kind of becomes untethered from reality.
+3138260	3140200	It turns out this is totally unnecessary.
+3140540	3143960	So in all subsequent papers after AlphaGo Lee, they just got rid of this.
+3144280	3146120	And so in my implementation, I also did the same,
+3146240	3150380	and it speeds things up a lot because you don't have to roll these games out on every single simulation.
+3151100	3156160	Okay, so again, just to reinforce my own understanding and just to re-explain it.
+3156780	3159220	For the items, by the way, in case it's not obvious,
+3159220	3163060	the P there in the select, that is the probability coming from the network.
+3163360	3171760	in this case correct the policy network here yeah okay so fundamentally a simulation just
+3171760	3180320	think of it as like rolling out one more node in the search process um almost so a simulation is
+3180320	3185760	easy to think about when the whole tree already exists right you just walk down the tree um
+3186320	3193040	using the puck selection criteria and you you uh and then and then you keep going yeah now uh
+3193360	3198880	in alpha go the the data structure is such that we begin with a tree that has no like basically
+3198880	3205040	only depth one which is its only children and you want to iteratively build out the tree as you're
+3205040	3209680	also selecting actions down the tree so that's the kind of core thing here is that because go is such
+3209680	3214000	a combinatorially complex game you cannot afford to build the tree in advance and then search it
+3214000	3219920	you must search while building the tree right okay so um let me just finish up with actually the last
+3219920	3225520	step which is the backup right so once you've scored these things you basically take the mean
+3225520	3232000	the the value the q value assigned to the node here for taking this action is now just the average
+3232000	3239920	across your evaluated values here it's you take a running mean over over uh all of the um the the
+3239920	3245760	simulations that you've taken and they average the values of the children notes so that's what is
+3245760	3249440	known as the backup step and once you evaluate this you can actually kind of recursively go back
+3249440	3255300	So if you know the action value of this node, you can then take the average on its parent and so on and so forth.
+3255700	3261120	So you have this kind of four-step process where you are choosing the best action that you know of so far.
+3261560	3267880	Then you may run into a node where you haven't been to before, so you need to grow the tree a bit.
+3268260	3271620	And then you run it through the network to guess whether you're going to win or not.
+3271920	3277080	And then you walk all the way back up to the root node to update your values on what the best moves are.
+3277080	3283040	So as you do this iteratively, this selection criteria will cause you to visit the,
+3283460	3285880	because you're always selecting according to this criteria,
+3286220	3290100	you're always going to be selecting the best action you think at any given branch.
+3290640	3295920	So the final visit counts of how often you chose these things
+3295920	3302020	will reflect your correct policy distribution as induced through this search process.
+3303100	3305360	And so the visit count that you store in the node earlier
+3305360	3310400	actually becomes the sort of vote for like which way we should finally select an action here.
+3311500	3315460	So, you know, as a sort of test of understanding, it's worth thinking a little bit about
+3315460	3319400	whether we could make this even simpler, right? Like, could we actually maybe even
+3319400	3325440	get rid of this one and still make the thing work? So recall that, you know, when you do an
+3325440	3330480	expansion and then an evaluation at, let's say, this node, you are checking the sort of win
+3330480	3336160	probability of each of the child nodes right and so if this one is you know like one and these are
+3336160	3343200	zero um you do kind of know something about which action might be better to take and so why would
+3343200	3349040	you need still need this right like why not just uh normalize this one into some distribution and
+3349040	3356240	call that your your policy distribution um this is fine you can do this and um this probably does
+3356240	3362400	work but in practice having a single forward pass that gives you a pretty good guess is um is how
+3362400	3370240	the uh the breath is is uh is pruned out um the there is a sort of duality here like it would be
+3370240	3375520	weird if let's say the policy recommended an action that disagreed with the value right if
+3375520	3379280	let's say the policy said this was very high probability but this one said it was a you know
+3379280	3383680	low value then there's actually something kind of fundamentally wrong between uh between your policy
+3383680	3388480	head and your value head so they are linked and uh you probably could get rid of this if you came up
+3388480	3395440	with a different way to recover this from just the value evaluations right but just make sure
+3395440	3399280	i understand the reason you don't do that is so that you don't have to do 360 independent
+3400160	3403680	uh forward passes to like hey here's the value of everything let's talk max over it right instead
+3403680	3409120	you can just do one forward pass and get like the probabilities of all of them um you can usually
+3409120	3415680	batch these somewhat efficiently so it probably is not a huge computational burden in practice
+3415680	3422480	but yes you would have to pass 361 like up to 361 boards into a single mini batch update to
+3422480	3428160	evaluate all the values here then normalize them now there's actually a more important reason why
+3428160	3433040	we still do this which is how monte carlo tree search is used to feed back on itself
+3433760	3438080	and sort of recursively improve its own predictions and search capabilities and that's
+3438080	3442880	where this this one having this as an explicit entity you're modeling rather than an implicit
+3442880	3449040	normal normalization over your value is is a good idea makes sense okay okay so um so we talked
+3449040	3452880	about the simulations and basically you know what you end up with as you roll out the number
+3452880	3461360	of simulations is a tree that kind of looks like i'm drawing a very low dimensional version of
+3461360	3466320	this of course it's in in the real game it's much more high dimensional but like you'll end up with
+3466320	3473760	basically a tree structure that like has um a lot of leaves that kind of terminate and are not
+3473760	3478400	visited again because their value is deemed to be too low but then you know along one path there
+3478400	3484960	will be a set of actions with very very high visit counts that kind of gravitate towards that one set
+3484960	3491520	of decisions as you increase uh and so this is kind of like the mental picture of what the tree
+3491520	3495680	in monte carlo tree search looks like and you should contrast this with like an exhaustive tree
+3495680	3501280	like in tic-tac-toe where you could say like you know there's there's nine actions and then eight
+3501280	3507280	and then seven and six and so it's sort of like nine factorial uh sized um tree um the monte
+3507280	3512560	carlo tree search and go is very very sparse right it only considers the paths that you've expanded
+3513200	3520240	children nodes on okay so um now that we have the search algorithm that applies the
+3520240	3527680	value function as well as the policy function, we can now talk about how the Monte Carlo tree
+3527680	3533200	search algorithm can actually act as a improvement operator on top of these guys here.
+3533840	3538000	20 years ago, Jane Street's data center fit in the corner of an office.
+3538000	3541840	Ron Minsky, who co-leads the tech group there, told me about how it all got started.
+3541840	3545760	One of our compute clusters we called the Hive, and I remember the first version of the Hive was
+3545760	3550640	was literally like six Dell boxes stacked on top of each other at the end of the row.
+3550640	3555640	And the trading systems themselves we also had there because we actually wanted the ability
+3555640	3557900	to make sure we could turn the damn thing off.
+3557900	3561300	I mean, there were ups and downs, like literally at some point, you know, one of the people
+3561300	3565120	who was cleaning the office unplugged one of the trading systems in the middle of the
+3565120	3567040	day as they were vacuuming.
+3567040	3570080	So you know, in the end, it is in fact better to have it all in a data center.
+3570080	3572700	Gene Street's data centers have come a long way since those six Dells.
+3572700	3573880	and I got to tour one of them in Texas
+3573880	3575920	with Ron and Dan Pontecorvo,
+3575920	3578040	who leads Jane Street's physical engineering team.
+3578040	3580300	You know, these cabinets, these GB300 cabinets,
+3580300	3582980	consume at peak about 140 kWe.
+3582980	3584700	Compare that to traditional air-cooled,
+3584700	3587740	you're talking about 10 to 40 kW, so a lot more.
+3587740	3589020	We got deep into the details
+3589020	3590500	of running one of these data centers,
+3590500	3592040	things that I had never considered before.
+3592040	3593180	It's filled with a liquid,
+3593180	3595900	a mix of distilled or deionized water
+3595900	3599880	and propylene glycol, 25% of propylene glycol.
+3599880	3602760	That's to inhibit any bacteria or algae growth.
+3602760	3604460	I don't love the world where we have to worry
+3604460	3606640	about bacteria growing in our servers.
+3606640	3608880	I got to see way more of what actually happens
+3608880	3610840	in the data center than I've ever seen before.
+3610840	3613440	Jane Street was willing to literally pull up the floorboards
+3613440	3615440	and take out the racks and take me to the back
+3615440	3616480	where all the chillers are.
+3616480	3619780	You can check all of this out at janestreet.com
+3619780	3622520	slash thwarkash, where we posted the full tour.
+3622520	3625940	Okay, so we now talk about the RL part
+3625940	3629020	of how this thing gets stronger by playing itself, right?
+3629880	3634520	Let's say we play a game where the AI,
+3634520	3636880	so you make a move.
+3638880	3643100	AI will compute the search,
+3643100	3646220	and then this is the visit count distribution.
+3646220	3648220	Let's say this is your policy,
+3648220	3652040	your initial policy recommendation at this node.
+3652040	3654700	Then after MCTS,
+3654700	3658920	it gets more confident about one of these actions.
+3658920	3661320	And so maybe the distribution looks a bit more
+3661320	3663720	peaky like this based on the search.
+3663720	3665740	Now, of course, you can tune the search process
+3665740	3667800	so that it ends up more diffuse, but that's
+3667800	3668760	probably not a good idea.
+3668760	3672060	MCTS should get more confident about specific actions
+3672060	3672720	than others.
+3672720	3674740	But it, of course, might place a lot of weight
+3674740	3676360	on other actions initially.
+3676360	3678160	And then as you increase the number of sims,
+3678160	3681180	it should converge to a very peaky distribution.
+3681180	3685680	So this is your new, let's call this like pi.
+3685680	3688480	Let's wrap this in like an MCTS operator.
+3688920	3693940	of a given s.
+3693940	3699940	So after applying MCTS process, your policy recommended distribution looks like this.
+3699940	3703460	It's a bit more peaky than the previous one.
+3703460	3707340	And so then you take the argmax, or maybe you just sample from this.
+3707340	3708340	It doesn't have to be argmax.
+3708340	3710140	And then you make your move.
+3710140	3714140	And then you throw away the tree, and then you begin anew on the next move.
+3714140	3728280	So again, you compute a new distribution.
+3728280	3733680	So initially, maybe your guess looks like this, and then you refine it through MCTS.
+3733680	3738120	There should be one more x on the board, right?
+3738120	3739120	I'm sorry.
+3739120	3740120	That's correct.
+3740120	3741120	Yes.
+3741120	3746720	to something that looks like this, right?
+3746720	3750840	So on every move, you have your initial guess from your policy network.
+3751520	3755340	And then the search process that combines your policy network and your value network
+3755340	3757840	arrives at a more confident action that you take.
+3758340	3759920	And then so on and so forth.
+3759980	3762100	And then the game ends, and one person wins and one person loses.
+3762920	3768860	So the beauty of how AlphaGo trains itself is that
+3768860	3773340	it actually can take this final search process,
+3773440	3774920	the outcome of the search process,
+3775280	3776920	and tell the policy network,
+3777040	3781860	hey, instead of having MCTS do all this legwork to arrive here,
+3782180	3784060	why don't you just predict that from the get-go?
+3784360	3787440	Why don't you not use this guess and just predict this to begin with?
+3787720	3790020	And if you have this guess to begin with in your policy network,
+3790340	3793380	then MCTS has to do a lot less work to get things to work.
+3793840	3796860	And so if we draw a sort of test time scaling plot,
+3796860	3800300	So let's say this is number of simulations.
+3802300	3807340	Let's say at zero simulations, your sort of implicit win rate
+3807340	3810780	is like, I don't know, here.
+3810780	3814240	And then without any, if you just take this raw action,
+3814240	3816180	this is what your win rate is.
+3816180	3819040	And let's say as we increase the number of sims,
+3819040	3822060	maybe you kind of have a win rate that looks like this, right?
+3822060	3828760	So when you search for let's say a thousand simulation steps,
+3828760	3833380	that gets you to a policy here,
+3833380	3835560	that gets you to here, which is great.
+3835560	3840380	But if you were to distill this MCTS policy network back
+3840380	3843820	into your sort of shoot from the hip policy network,
+3843820	3849180	then you could actually start here.
+3849180	3856080	if let's say this was you know zero um for uh by distillation then if you spend another 1000
+3856080	3861880	sim steps then you actually kind of get to here it's almost like if you could just you know
+3861880	3867480	amortize the the first 1000 steps actually into the policy network instead of the search process
+3867480	3872580	then you can begin at a much better starting point and then get a much better result for for your uh
+3872580	3877040	for the number of sims that you put the sigmoid type nature of test time scaling as the number
+3877040	3883280	simulations increases the the increase in win rate is uh smaller is that true even for the distilled
+3883280	3887360	network that is to say is there some gain of like okay we start from the distilled we get these
+3887360	3892160	early gains again or is that just inherent to like the nature of yeah mcts to be honest i actually
+3892160	3896880	don't know the test time scaling behavior of mcts simulations and i believe it might actually be
+3896880	3901120	quite sensitive to how strong this one is in practice i'm just drawing a monotonically
+3901120	3905280	increasing function that gets to one okay so yeah so don't pay too much attention to the shape of
+3905280	3913040	the curve just know that it's monotonic with respect to um okay so um so the idea of mcts
+3913040	3919280	is very brilliant which is like we're gonna we got something better by applying search yeah and um
+3919280	3924720	we're going to now on our next iteration of updating this network just train this to
+3924720	3929360	approximate the outcome of a thousand steps of search yeah and so instead of starting here we
+3929360	3933440	get to now have a neural network start here and then and then you know the play gets stronger
+3933440	3937440	once we then apply another thousand steps on top of it and you can keep going right so so the
+3937440	3942640	training algorithm for alpha go is to basically take the games where you've applied the search
+3942640	3947840	on every move that the policy encountered uh whether you won or lost and that's quite important
+3948400	3954480	and you're just going to train the model to imitate the search process so um there's an
+3954480	3960480	analogy to robotics actually which is the dagger algorithm um first i'm going to draw like a
+3960480	3969040	schematic of like let's say you know the states right so s0 s1 s2 s3 so let's say you know we
+3969040	3979280	took a series of actions in an mdp to to get a trajectory and these actions may be suboptimal
+3979280	3988240	right maybe we lost at the end of this game so um there is a family of algorithms that basically
+3988240	3993580	take trajectories and relabel the actions to better trajectories.
+3993580	3998540	So maybe a better action here would have been to take a0 prime.
+3998540	4005240	A better action here would have been to take a1 prime and yet another one like a2 prime,
+4005240	4007180	a3 prime.
+4007180	4015000	So what MCTS is doing is basically saying, you play this game where you eventually lost,
+4015000	4019160	on every single action i'm going to give you a strictly better action that you should take
+4019160	4024760	instead it does not guarantee that you are going to win but it does guarantee that you know if you
+4024760	4031480	take these tuples as training data so that you retrain your uh your policy network to predict
+4031480	4037320	these ones instead of these ones you're going to do better and this is very related to dagger in
+4037320	4043000	robotics and imitation learning where you want to collect a intervention here and even if you're in
+4043000	4047080	in a not great state, for example, like a self-driving car that veers off the side of
+4047080	4050760	the road, there is still a valid action that kind of corrects you and brings you back.
+4050760	4051760	Yeah.
+4051760	4052760	Okay.
+4052760	4057260	So, pedantic question, but is there a guarantee that MCTS must be better than the policy?
+4057260	4062140	For example, you could imagine early on in training, because MCTS is informed by the
+4062140	4067660	value network, early on in training, when the value network hasn't been well-trained
+4067660	4072780	unfinished games, that MCTS is worse than randomly
+4072780	4074160	prioritized policy.
+4074160	4076620	So is it just a heuristic that MCTS is better than policy,
+4076620	4078420	or is there some guarantee?
+4078420	4079180	Right.
+4079180	4081820	In practice, it is a heuristic.
+4081820	4083700	And it does work also in practice.
+4083700	4085340	But let me illustrate an example where
+4085340	4087820	MCTS can give you a worse distribution than your policy
+4087820	4089440	network.
+4089440	4092900	And this can often happen if your self-play algorithm has
+4092900	4096280	trained to a good point, but then somehow it collapses
+4096280	4099220	because it's not trained on diverse data or something.
+4099220	4101680	So let's say we have a board state
+4101680	4105220	where the policy recommendations here are very good.
+4105220	4110220	So like, you know, pi of AS is like great.
+4110480	4114440	But somehow, because maybe we're playing on a lot of games
+4114440	4117420	where the bots just resign instead of playing all the way
+4117420	4119180	to the Trump-Taylor resolution,
+4119180	4121940	they kind of forget how to evaluate
+4121940	4123660	those kind of late stage plans.
+4123660	4126380	like in the case that we showed with the corner play,
+4126380	4129660	maybe like 100% of our training data in our replay buffer
+4129660	4132900	has lost examples of how to evaluate the value function
+4132900	4134020	at those states.
+4134020	4135840	So you might end up in a scenario
+4135840	4140500	where your terminal value is like very bad.
+4140500	4145180	And if the terminal values of the leaves are not good,
+4145180	4147160	then this will actually propagate all the way up
+4147160	4151160	and cause your puck selection criteria
+4151160	4152860	and your backups to be off.
+4152860	4156240	And then you end up visiting a very, very different distribution than what your policy
+4156240	4157240	initially recommended.
+4157240	4161940	Also, if your number of SIMs is low, then you might also have a variance issue where
+4161940	4164240	you just don't explore enough.
+4164240	4169040	It's only guaranteed to converge when you kind of take n to infinity.
+4169040	4175140	So variance in your search process as well as inaccuracies in your evaluation can definitely
+4175140	4178760	screw with the quality of your policy network foundation.
+4178760	4181140	And so that's why it's not a guarantee to improve.
+4181140	4186900	And that is why I think, I suspect why AlphaGo Lee had the playouts to the end in their training
+4186900	4190940	algorithm so they could ground this thing in real plans.
+4190940	4195100	In practice, what you could also do is just like for 10% of the games, you prevent the
+4195100	4197840	bots from resigning and you just say like, resolve it to the end.
+4197840	4201340	So you get some training data in your replay buffer to really resolve those kind of like
+4201340	4207180	late stage playouts that normal human players would kind of not play to.
+4207180	4213080	So this is why MCTS kind of, if you assume that the value functions are correct, why
+4213080	4218340	it gives you a better policy is because, and it's a very critical chain of assumptions,
+4218340	4223220	assuming that this is accurate, then your search process should give you a better recommendation
+4223220	4224220	than your initial guess.
+4224220	4225220	Right.
+4225220	4226220	Okay.
+4226220	4229480	So if you have a cold started policy, if you have an alpha zero type thing, really what's
+4229480	4233120	happening for the first few epochs is the policy is kind of useless.
+4233120	4238380	what you're really just doing is, hey, but let's play full games. And once we have played full
+4238380	4248340	games for the preceding moves, we'll have labeled who won, who didn't win. And the loss for Alpha
+4248340	4253720	Zero has two components, which is like, how good is the policy relative to MCTS? And how good is
+4253720	4258160	the value prediction relative to who actually won the game from this move? And this is this sort of
+4258160	4262540	like, you can think of this being applied to every single action or every single move. And really,
+4262540	4267020	happening in the beginning of alpha zero training is just like we're trying to get the value function
+4267020	4271420	to actually predict who will win the game if you're if you find yourself in this state and
+4271420	4276620	you're this player uh and functionally that's all that's happening and later on once that's
+4276620	4281820	well trained now the policy is also improving correct okay one trick i did find to be pretty
+4281820	4286060	useful and this is not a peer-reviewed claim so just like take this with a grain of salt it's like
+4286060	4291020	i found it useful in my own implementation to do to do the following um you want to first make sure
+4291020	4295980	that this is good before you invest a lot of cycles doing mcds right like like it doesn't
+4295980	4301580	really make a lot of sense to do search on garbage value predictions um so so you want to kind of
+4301580	4305340	start at a good place where this works alpha go lead does a very good thing where it just takes
+4305340	4309900	human games and then you you like uh train on it and it just works right totally works you can also
+4309900	4316140	take an open source go bot play against itself um generate data also works uh so so if you have some
+4316140	4324540	like offline data set that um that has realistic good play you can easily learn the late stage
+4325100	4329260	value functions pretty well and that's the that's what you kind of need to start the search process
+4329260	4334620	sorry can you just read this in some other time sure so so um it's quite easy to evaluate a late
+4334620	4339420	stage go go game like when almost all the pieces are on the board like it's almost like a decidable
+4339420	4342940	problem right because there's a lower and lower uncertainty as to like the depth of the tree
+4342940	4349180	So most games played to the end by reasonable people will be good training data to train a
+4349180	4356780	good value function at terminal parts of the tree. Then as you play more games, the search will back
+4356780	4361260	up good values into the sort of intermediate nodes of the tree. And then as you increase the amount
+4361260	4367100	of data, your value head gets a good intuition of what is a healthy board state versus a not healthy
+4367100	4372220	board state. Those are much more subtle to judge in the mid game than the beginning or the end.
+4372220	4375600	So the most difficult part to score is not the beginning,
+4375600	4377560	because the beginning is just obviously 0.5,
+4377560	4379680	and then at the end it's pretty obvious who's winning.
+4379680	4381360	So the hard part that you want to learn in
+4381360	4383900	the value function is who is winning in the middle.
+4383900	4386340	This is actually very analogous to TD learning.
+4386340	4388280	Yes, and there's a beautiful connection to
+4388280	4390400	TD learning that we can talk about in a bit,
+4390400	4393240	as opposed to contrasting with Monte Carlo tree search.
+4393240	4397020	So you first want to get good value functions,
+4397020	4399180	and expert data can give you a quick shortcut.
+4399180	4401940	I recommend for practitioners just do that first,
+4401940	4406260	to you know initialize to a good starting point and then if you want to do the alpha zero thing or
+4406260	4412340	or katago kind of tabula rasa learning then what you can try to do is on a small board play random
+4412340	4418420	games just take a random agent and if you play like uh you know 50 000 games you'll actually
+4418420	4423140	learn a pretty good value function as well because on a 9x9 board there's actually um you can see
+4423140	4427380	enough of the common patterns with random play and then if you train a model that kind of can
+4427380	4433540	train on both 9x9 and 19x9 data, and Katago was a proposed one of these architectures,
+4433540	4440020	then there's some pretty good transfer learning from the value head evaluated at 9x9 to the 19x9.
+4440020	4443780	Right, because this, unlike other games, has very much a sense of like,
+4444420	4447620	there's not like a new kind of piece that is introduced when you increase the size or
+4447620	4452580	something. If we take it to its limit and consider like a very tiny like 4x4 go board, like if you
+4452580	4456580	play 50,000 games, you're going to have a lot of end states that look like human play, right? Like
+4456580	4460580	it's just like tic-tac-toe at that point um so so if you like broaden this a little bit to like
+4460580	4465140	nine by nine five by five or nine by nine it's not unrealistic to imagine that like purely random
+4465140	4469540	play will actually generate pretty reasonable looking boards and then so you can score those
+4469540	4474020	pretty easily and so that is what gives you the bootstrapping to be able to then improve your
+4474020	4479780	policy with search but it's very very critical that mcts has accurate value uh estimates yeah
+4479780	4484740	and you need to ground the value ultimately mcts will fall apart if you don't have a grounding
+4484740	4490500	uh function for um for the value i'd be curious how much compute you save by training the value
+4490500	4495140	and policy on the same network that because they share the same representations how much more
+4495140	4499220	efficient learning is because that would be interesting if um they're basically kind of
+4499220	4502660	i we've just talked about how they're kind of making similar predictions or they shouldn't
+4502660	4506820	be in line with each other yeah and so i'd be curious if like actually yeah you just you're
+4506820	4510260	you're like having the amount of compute you had to do by giving them the same network right alpha
+4510260	4513620	AlphaGo Lee, the original AlphaGo paper had two separate networks.
+4513620	4518080	And then in all subsequent papers, they merged them into two heads.
+4518080	4519720	And presumably this saves compute.
+4519720	4524340	But answering that question in a very rigorous scientific way is actually, it's a simple
+4524340	4527400	question, but in practice actually takes, if you really want to chase that question
+4527400	4532660	down to its limit, it takes quite a bit of work to really resolve that.
+4532660	4535740	But intuitively, yes, they share a lot of representations.
+4535740	4540200	And as we mentioned, there is a sort of like, your policy network and your value network
+4540200	4542580	when doing evaluation should kind of agree, right?
+4542580	4544740	So there really should be this sort of consistency
+4544740	4545580	between them.
+4545580	4546420	Yeah.
+4546420	4548720	This is the wrong way to think about it.
+4548720	4551560	I feel like when I learn how an LLM works
+4551560	4554040	and how simple RLVR is,
+4554040	4558240	at least as an algorithm, how simple it is,
+4558240	4561100	I'm sort of stunned by the kinds of things it can do,
+4561100	4564160	that it can learn how to build very complicated
+4564160	4565860	code repositories and whatever,
+4565860	4567980	simply from getting like a yes, no.
+4567980	4570780	And here, I feel like if you understand it more deeply,
+4570780	4572480	of just predicting MCTS,
+4574200	4575200	it actually seems,
+4575200	4576980	AlphaGo seems less impressive in retrospect
+4576980	4577900	the more you understand it,
+4577900	4580580	because you're like, oh, you're putting in a lot of bias
+4580580	4582100	by just saying how much you,
+4582100	4585280	you're telling it how it should titrate exploration
+4585280	4586540	as things go on.
+4586540	4590300	You're building this very explicit tree search for it.
+4590300	4591920	And so, I don't know if you share that intuition,
+4591920	4594500	where it actually, the more you understand it,
+4594500	4598600	the less impressive the accomplishment in 2017 seems.
+4598600	4600100	I personally disagree.
+4600100	4603080	I think they're profound for different reasons.
+4603080	4605620	And I don't understand the LMRL enough
+4605620	4608720	to comment on your podcast about it.
+4608720	4611680	But I think AlphaGo,
+4611680	4613440	so why is it a profound accomplishment?
+4613440	4614900	I think maybe it's worth stepping back a little bit
+4614900	4617640	and just like, it is different than modern RL
+4617640	4618960	and we can talk a little bit about
+4618960	4620980	some of the algorithmic choices there.
+4620980	4624240	But I think the most profound thing here
+4624240	4628800	is that a 10-layer neural network pass,
+4628800	4633740	so basically 10 steps of reasoning.
+4633740	4636020	And of course, the reasoning is not just one trail of thought.
+4636020	4638100	It could be like the distributed representations
+4638100	4640180	and a lot of thoughts going on at the same time.
+4640180	4643720	But by construction, let's say a 10-layer neural network
+4643720	4647200	can only do 10 sequential steps of thinking.
+4647200	4650300	10 steps of neural network parallelized distributed
+4650300	4653940	representation thinking is able to amortize
+4653940	4656800	and approximate to a very, very high fidelity
+4656800	4659880	a nearly intractable search problem.
+4659880	4663840	So this was a breakthrough that I think most people
+4663840	4665440	don't even understand today,
+4665440	4669180	like fully comprehend how profound that accomplishment is.
+4669180	4673020	And then this is what also girds AlphaFold, for example,
+4673020	4677220	like where you have a very, very difficult
+4677220	4679460	physical simulation process that you would need to
+4679460	4681900	roll out so many micro-scale simulations,
+4681900	4685940	And yet, 10 steps of a somewhat small neural network
+4685940	4691280	can somehow capture what feels like a NP class problem
+4691280	4694000	into a single problem.
+4694000	4696580	And so it actually makes me wonder
+4696580	4700740	if our understanding of problems like P equals NP
+4700740	4703740	or these very fundamental computational hardness
+4703740	4708360	problems are incomplete.
+4708360	4711780	Obviously, this is not proof of P equals NP or anything.
+4711780	4719620	But there's something to it that is very disturbing where what felt like a very hard problem can fall to a very, very simple macroscopic solution.
+4720300	4726560	That is a very interesting insight that a lot of problems which are proven to be NP-hard,
+4726880	4731120	I don't know if Go is proven to be NP-hard, but protein folding, etc.,
+4731120	4735300	have been, like neural networks can solve them because they're NP-hard in the worst case,
+4735380	4737820	but we're usually not concerned with the worst case.
+4738600	4740180	These problems have a lot of structure to them.
+4740180	4751240	Yeah, I think that the kind of question we should be asking ourselves is like, we've been formulating, you know, solutions to NP-hard problems as a kind of worst-case complexity.
+4751640	4753900	And I wouldn't say, you know, this solves Go, right?
+4753920	4755920	It doesn't give us an exact solution of the optimum.
+4756520	4759360	But in practice, like, it is extremely useful.
+4759780	4767840	And the same thing has been shown in like Alpha Tensor, Alpha Fold, where like, yes, there is a very hard problem that in the worst case seems intractable.
+4767840	4770680	And yet we're able to make almost arbitrary amounts of progress.
+4771220	4774940	So here's a sort of like, in the limit, what might this look like?
+4775080	4781520	Well, if you want to simulate something very complex like weather or predict the future,
+4781680	4783340	like do we live in a simulation or not?
+4784200	4790040	The computing resources you need to build a very complex simulation might be much smaller
+4790040	4795960	than you think based on our ability to amortize a lot of that computation into the forward
+4795960	4796880	path of a single network.
+4797180	4797660	Interesting.
+4797840	4806420	So to me, AlphaGo was the first paper that kind of like really showed this like profound level of, you know, simulation being compressed into a small amount of.
+4807340	4813560	I feel totally not at all qualified on the computational complexity of the math to comment on this.
+4813560	4826740	But I wonder if there's an important role of chaos here where if what is the problem with weather and why does it take 10x the amount of resources to predict weather a day out?
+4826740	4829740	and continually so for every more day out,
+4829740	4834740	is because it's a chaotic system and so small perturbations can totally change
+4834740	4837240	the final estimate as time goes on.
+4837240	4842740	And I guess it's interesting, well I guess you would expect that for Go and protein folding as well.
+4842740	4845240	So here's an analogy to weather that might be relevant in Go.
+4845240	4848740	So the problem of like, you know, here's our current board state.
+4848740	4849740	Yeah.
+4849740	4859880	Given what we know about both players, what is the board state in the future?
+4859880	4862040	What is the exact board state in the future?
+4862040	4866200	This is extremely sensitive to initial conditions.
+4866200	4869920	Like a single stone place here can kind of disrupt the entire prediction.
+4869920	4870920	So this is hard.
+4870920	4874760	This is kind of intuitively the chaotic problem.
+4874760	4877240	And yet somehow...
+4877240	4878960	So this is hard.
+4878960	4880300	we can predict who's going to win.
+4881100	4881500	Yeah.
+4881760	4885320	Like, and this captures a lot of possibilities here.
+4885500	4887860	And so there's this more macroscopic quantity
+4887860	4888840	that we really care about,
+4888900	4890840	which is the average or expectation
+4890840	4893340	or some sort of global macro structure
+4893340	4896040	over a lot of like, you know, possible futures.
+4896060	4896900	That's an interesting way to think about it.
+4897020	4899200	And so, and whether it could be the same thing, right?
+4899200	4901840	Like we don't exactly care like what the, you know,
+4902040	4905540	velocity of wind 6,000 feet above
+4905540	4907540	a specific latitude longitude is.
+4907540	4912340	we kind of care like where's the hurricane or you know you know things like that and and i would say
+4912340	4916100	like in chaos you know there's a classic like lorenzo tractor which kind of looks like this
+4916100	4921300	right um yes you you don't if you start anywhere on the lorenzo tractor you don't know where you're
+4921300	4926000	going to end up but you you do know that the thing looks like this yeah yeah right and and so there's
+4926000	4930280	this kind of beauty of like sometimes we don't necessarily care about the micro scale things we
+4930280	4933540	actually care about the macroscopic structure interesting and and these things can be
+4933540	4938140	predictable and contrast that say to something like a hash function which is
+4938140	4942300	also incredibly dependent on initial conditions but doesn't have a macro
+4942300	4946720	structure at least hopefully if like the all the words work yes and so there's
+4946720	4950920	like no equivalent of a value function or like broadly how's the weather gonna
+4950920	4955980	be that is interesting there it's really just about what is the move what is a
+4955980	4960000	board gonna look like a hundred moves from now exactly yes intuitively that
+4960000	4966860	seems correct. And then again, this is also out of my area of expertise, but I find it interesting
+4966860	4975820	that cryptography has not been able to... The tools of cryptography and hashing have also not
+4975820	4981100	been able to prove that you cannot come up with fast approximations. You cannot come up with fast
+4981100	4985040	approximations, right? If they were able to do that, then you could prove P is not equal to MP.
+4985040	4988780	In fact, we know that there's structure in many cryptographic protocols, obviously,
+4988780	4993900	like RSA cryptography, there is structure and that structure is what quantum computers exploit
+4994700	4995820	to break them, right? I see.
+4997020	5002300	Reiner has a very interesting blog post which we talked about in the episode where he talks about
+5002300	5006540	how if you look at a high level what cryptographic protocols look like and what neural networks look
+5006540	5013020	like, it's extremely similar where you have sequential layers of jumbling information
+5013020	5019420	together and it's because there's this conversion devolution in the algorithms where in cryptography
+5019420	5024620	you want the final state to be incredibly sensitive to initial conditions so that
+5024620	5029100	it can come out sort of looking jumbled based on if you change anything and then neural networks
+5029660	5033820	you similarly want everything to be dependent on all the information because you want to process
+5033820	5037740	all the information and consider how it relates to itself yeah you have the maximum power of a
+5037740	5042780	neural network at the edge of chaos um i think there's some like research papers from uh joshua
+5042780	5047900	stoldick's team on on this yeah yeah like like there's something kind of quite fundamental about
+5047900	5052620	like chaos that is it's not just like hopeless noise it's like there's something kind of useful
+5052620	5058780	right in in um in chaotic systems at least at that boundary um but yeah this is just my like
+5058780	5062620	think about this philosophy i don't i don't actually know the math uh well enough to comment
+5062620	5067740	in it. Anyway, if we go back to, we'll talk about LLMRL a little bit because there's some
+5067740	5072940	connections there, but let's just go back to the MCTS. What is it doing? Crucially,
+5072940	5078920	it is not saying we're going to increase the probability of winning directly. It's not
+5078920	5083400	going to say we're going to up-weight all actions that won and down-weight all actions
+5083400	5089700	that didn't win. Importantly, what it is doing is saying for every action we took, we did
+5089700	5094940	a pretty exhaustive search on MCTS to see if we could do better.
+5094940	5098820	And we're just going to make every action that we took better by having the policy network
+5098820	5100940	predict that outcome instead.
+5100940	5106020	And so this is a very, very nice idea because you have one supervision target for every
+5106020	5107240	single action.
+5107240	5112300	So the variance of your learning signal is very low compared to the alternative naive
+5112300	5113520	RL thing.
+5113520	5121140	So let's actually consider a very naive algorithm that looks a lot more like modern LLM RL today,
+5121140	5126160	where we do something like let's take the winner of a self-play game and encourage it
+5126160	5127760	to do more of that.
+5127760	5131980	Okay, so it's worth kind of thinking a little bit about like, okay, what are some alternatives
+5131980	5135800	that we could do to train self-play agents instead of MCTS?
+5135800	5139140	We use a lot of LLM style RL these days.
+5139140	5140140	Is that relevant?
+5140140	5141480	Could we do that instead?
+5141480	5143340	So let's think through this a little bit.
+5143340	5148060	Let's suppose we have a very naive algorithm where we take a league of agents of different
+5148060	5150420	checkpoints and we play them against each other.
+5150420	5155580	And for the games where a single player wins, we're going to reinforce those actions up
+5155580	5165060	and then retrain the policy network to imitate those guys instead of the MCTS objective.
+5165060	5174140	So what ends up happening is, let's say you have a chain of actions that led to a win.
+5174140	5178280	And you have a matchup between two agents that are basically the same.
+5178280	5186560	So in fact, let's just assume that policy A and policy B are evenly matched.
+5186560	5192880	So their true win rate is like 50%.
+5192880	5206200	So let's say you play 100 games, and then each game, let's say, lasts 300 moves.
+5206200	5213060	And you're doing some sort of evolution strategy or some way to perturb these things to get
+5213060	5214120	them to do different things.
+5214120	5217680	Or maybe you don't, and you just play them against each other, and you see occasionally
+5217680	5220080	this one might actually have a better strategy than this one.
+5220080	5226460	So let's say 51 games, policy A wins.
+5229060	5232020	And then 49 games, policy B wins.
+5232620	5234200	And this is just due to random luck,
+5234240	5237100	or maybe you perturbed policy A in some way that let it do this.
+5237600	5239320	And just to have a very, very simple model,
+5239400	5243900	let's pretend that for 49 of the games,
+5244200	5246380	they played exactly equally.
+5247360	5249140	I'm sorry, for 50 of the games,
+5249140	5251980	they played exactly equally, right?
+5253480	5255680	And on that one game where this one won,
+5256040	5257380	it played slightly differently.
+5257580	5259520	It made like one critical move that like,
+5259900	5261760	you know, normally it would have done differently,
+5261860	5263840	but due to some exploration or some random noise,
+5263940	5265120	it just happened to make a smarter move
+5265120	5266080	than it did previously.
+5266520	5268640	So you have one supervision signal,
+5268740	5271540	like one true supervision signal for your policy network.
+5273820	5279120	And then you have 99 games times 300 moves.
+5279140	5282020	for which imitating those actions
+5282020	5284220	gives you exactly the same policy you had before.
+5285100	5289960	And so the scale of your variance is actually very bad
+5289960	5291660	because it's like you only have one label
+5291660	5294540	out of this enormous data set of actions,
+5294760	5296420	of supervision actions where you want.
+5296480	5298420	Actually, sorry, let me clarify a little bit.
+5299460	5301820	Okay, so we're just talking about how the good move,
+5302480	5304540	the out-of-distribution move is a small fraction
+5304540	5306660	of all the moves that are played across all the games
+5306660	5307740	on which you'd want to train.
+5307740	5314700	And this, of course, reminds me of how LLMs are trained with policy gradient methods.
+5315420	5319820	Karpathy, when he was on the podcast, called it like sucking supervision through a straw.
+5321320	5330340	And so, yeah, it's interesting that this thing you're saying, which would be intractable and prevents you from actually getting beyond a certain level in Go, is just by default how LLMs are trained?
+5330860	5334660	Right. So in this case, this is not to say it doesn't work.
+5334660	5339740	Like if you imagine increasing the number of games to like millions of samples,
+5339740	5342420	you actually can get some meaningful supervision.
+5342420	5348000	Samples so long as you find a way to mask out the supervision from these guys.
+5348000	5350100	Then this is where things start to get pretty related to
+5350100	5352940	RL in terms of advantage and baselines and so forth.
+5352940	5359300	So let's look at the gradient variance of a very naive approach like this,
+5359300	5362820	where I'm just going to call it like gradient RL.
+5362820	5367840	and it's basically the sum of rewards.
+5377140	5379940	I see what you're saying.
+5379940	5394300	So the sum of rewards is the return, right?
+5394300	5399860	So like in our naive setup here, we only have an indicator variable for the return where
+5399860	5405460	either you won or lost.
+5405460	5408940	So in the case where you lost, well, you just don't train on, your gradient is zero.
+5408940	5410540	You don't train on those examples.
+5410540	5413320	And when you won, you try to predict those things, right?
+5413320	5421080	So you can think about this setup as a special case of this general formula here.
+5421080	5426880	The trouble here is that this is very high variance because when you multiply these terms
+5426880	5434280	out, when you try to compute the variance of this, and so variance of the gradient is
+5434280	5441500	is equal to expectation of squared minus.
+5441500	5443680	And just for simplicity,
+5443680	5446200	we can pretend this is on average zero or something,
+5446200	5449300	if you're centering it at no signal.
+5449300	5452960	And the variance here basically means that you're
+5452960	5455980	taking the square of this product term.
+5455980	5457700	And so you end up with
+5457700	5461240	a term that kind of grows quadratically with t.
+5461240	5466240	So, variance, when you have a setup like this,
+5466860	5468940	this thing acts as a coupling effect
+5468940	5470700	on top of these terms here.
+5471640	5476640	So, let's actually map this to an LLM case,
+5477540	5481320	and we can answer like why do LLMs only do one step RL
+5481320	5483520	instead of a multi-step RL scenario.
+5485560	5490180	In LLMs, you have a decoder that might predict some words
+5490180	5491460	words like hello world.
+5493900	5498720	And so in current LMRL, they treat this entire sequence
+5498720	5503540	as a single action, just AT, and big T is just one, right?
+5503540	5510000	And so, yes, it is true that because of how transformers are formulated
+5510000	5513660	through the product of conditional probabilities, we do have,
+5513660	5519740	probability of this sequence is equal to the sort of sum of,
+5520140	5524400	log probability of the whole sequence is equal to the sum of the probabilities of like,
+5524460	5526320	you know, individual tokens, right?
+5526320	5530800	So in this case, I would say something like, you know,
+5531060	5539500	log L plus log low plus log world.
+5540200	5542600	So this is true.
+5543660	5548660	And if this term were one, then they would be the same thing.
+5548660	5556660	However, in sampling things, if you have a reward term assigned to every specific token,
+5556660	5561660	now you have these interaction effects between the cross multiplication of these terms and these terms.
+5561660	5562660	Right.
+5562660	5570660	And so the problem becomes how do you ascribe the credit associated with every episode to all these different terms here?
+5570660	5577780	i'm confused on is what would that even look like to do it that way in um in lms because you do you
+5577780	5584420	only do get a reward at the end of the episode so you could imagine a reward that says like i'm
+5584420	5590180	going to give you some process supervision yeah uh where you get a reward for each of these actions
+5590180	5596340	on every step okay so you're saying it instead of doing it that way where you um well i guess
+5596340	5600020	the way you've written it would be a sum at the end anyways so it would they wouldn't have to be
+5600020	5604500	multiplied but you're saying instead of doing it that way you would just add up this process
+5604500	5608820	rewards at the end and then treat that as one single reward signal correct for one single
+5608820	5616020	log action but um isn't that how it's written to begin with anyways like the sum of the rewards so
+5616020	5619700	so the the thing that's a little bit hidden here in the math is that we're assuming that when you
+5619700	5624340	decompose the problem to a multi-step problem that you're now introducing kind of correlations
+5624340	5629940	between your actions through the computation of this guy and uh so if you separate these things
+5629940	5636580	out then there will be um this this will magnify the variance of of this one right so in the case
+5636580	5641700	where you don't separate it out if you just have t equals equals one you just have a single estimate
+5641700	5648500	of log problem and a single estimate of reward now uh there are this this term still shows up in
+5649060	5654020	l so in lms it looks a little bit more like the naive reinforced estimator looks a bit like
+5654340	5658340	return of the single action plus times.
+5658340	5666800	It looks like this.
+5666800	5669620	This is the very basic form here,
+5669620	5671840	but this is still a contributor to variance.
+5671840	5674860	So you want to make sure that you don't,
+5674860	5676620	similar to how in this case we
+5676620	5679120	were training on a lot of neutral labels,
+5679120	5682800	you want to make sure that you're penalizing
+5682800	5686700	the labels that don't help and only rewarding the ones that actually make you better.
+5686700	5687100	Right.
+5687100	5689200	So intuitively, the analogy here is like,
+5689200	5693900	can we find a term in our training objective such that it's actually kind of
+5693900	5698300	discouraged from doing this or these don't have any effect on the gradient,
+5698300	5700200	and this has an effect on the gradient.
+5700200	5703100	Right. I guess if you apply that there,
+5703100	5708100	the only thing you could do is eliminate 49 of the games.
+5708100	5710900	So at least the way you have it written there,
+5710900	5714260	It would be 51 times...
+5714260	5717860	Actually, the optimal case is to pull out, discard all of these moves,
+5718420	5722660	and only get a gradient on that single move that you got better.
+5722660	5724340	Yeah, but how would you do that?
+5724340	5727540	Right. So this is a pretty tricky problem in practice.
+5727540	5731460	And so this is where advantage estimation happens in reinforcement learning.
+5731460	5736900	So you want to subtract, you know, a term from
+5740900	5746200	from your multiplier instead of an indicator function of like one and zero,
+5746200	5750020	you want something that kind of behaves like a zero for all of these guys,
+5750020	5752140	and then a one for all these ones.
+5752140	5755980	Yeah. So you could do that if you can say,
+5755980	5757120	hey, I won this game,
+5757120	5760240	so this is slightly above baseline performance.
+5760240	5761980	Well, you won on a lot of games.
+5761980	5762800	Exactly.
+5762800	5766460	But you don't know which ones let you win because they were truly better.
+5766460	5766740	Right.
+5766740	5767860	Versus winning on Axis.
+5767860	5770260	How would you design a baseline where it's truly better?
+5770260	5775200	Yeah, so this is where in RL people use things like TD learning to better
+5775200	5778920	approximate the quality function, the Q that we mentioned earlier.
+5778920	5783380	So you can try to subtract that from your return.
+5783380	5784300	I see. So ideally,
+5784300	5790200	what you really want to do is, in RL, you want to push up the actions that
+5790200	5795600	make you better than the average and push down the actions that make you worse
+5795600	5796280	than the average.
+5796280	5797500	And they call this advantage.
+5797500	5799600	There are multiple ways to compute it.
+5799600	5804040	I highly recommend John Shulman's General Advantage Estimation Paper as a good treatment
+5804040	5808400	on how to think about various ways to compute it.
+5808400	5814140	But at the end of the day, you want to reduce variance by trying to make this smaller and
+5814140	5816360	so that it doesn't magnify the variance of this one.
+5816360	5817360	Right, makes sense.
+5817360	5822080	So, but this requires you to have a very good estimate of what average performance from
+5822080	5823080	a state would look like.
+5823080	5824080	Yes.
+5824080	5827600	And this gets us back to the value function thing we were talking about earlier.
+5827600	5828600	Right.
+5828600	5829840	Keep in mind that in this case,
+5829840	5832280	this model-free RL setting
+5832280	5834580	is trying to solve a credit assignment problem
+5834580	5836240	where you don't know which actions were
+5836240	5837780	actually good and which ones were bad.
+5837780	5839200	Monte Carlo Tree Search is doing
+5839200	5840620	something very fundamentally different,
+5840620	5844080	which is it's not trying to do credit assignment on wins,
+5844080	5849440	it's trying to improve the label for any given action you took.
+5849440	5851260	So we can actually think about
+5851260	5852980	a completely different algorithm called
+5852980	5856120	neural fictitious self-play which was used to great effect
+5856120	5861040	in systems like AlphaStar and OpenAI's Dota.
+5861040	5864520	So let me talk a little bit about how
+5864520	5866860	you can kind of unify some of these RL ideas
+5866860	5869880	in the model-free setting as well as the self-play setting.
+5869880	5873860	OK, so what happens if you don't have the ability
+5873860	5875500	to easily search a tree?
+5875500	5878360	Like in Go, it's a perfectly observable game.
+5878360	5880840	You can easily construct a pretty deep tree that
+5880840	5882620	completely captures the game state.
+5882620	5885440	In a game like StarCraft, where you don't have really
+5885440	5888200	complete control over the binary, it's a little bit hard to do this, and
+5888200	5890960	I'm not even sure if it's a deterministic game, right?
+5890960	5895120	So that makes this kind of difficult from a data structures perspective.
+5895120	5900520	So what is done instead is that the basic idea of
+5900520	5906320	supervising your actions with a better teacher is still there, right?
+5906320	5909240	So if given neural fictitious, so
+5909240	5912480	we're gonna talk a little bit about how neural fictitious self play works.
+5915440	5924480	The same idea, we're gonna come up with better labels for
+5924480	5926820	each of the actions we took, just like in MCTS.
+5926820	5929120	But how do we derive the better labels?
+5936120	5941560	In MCTS, we perform search to, and assuming we have a good value function,
+5941560	5945340	the search will kind of give us a better result than our initial guess.
+5945440	5949440	in a game where you can easily simulate a search process,
+5949440	5952960	what they do instead is train what is known as a best response policy.
+5958400	5964320	So you fix your opponent. So let's say you're currently training Pi A against
+5965920	5969680	a strong opponent Pi B. In Starcraft maybe like, you know,
+5969680	5976640	these are the zergs and you're playing protoss or something um so you fix your opponent and you
+5976640	5980720	treat this as a classic model free rl algorithm where your goal is just to beat this guy
+5981280	5987520	and so here you use your standard td learning style tricks or use ppo or any actually like
+5987520	5993280	you know model free rl algorithm to try to hill climb against winning this player and so um you
+5993280	5998880	train you train basically you you have a reward function that's like you know return is like
+5999680	6006660	you know, one if wins against IB.
+6006900	6009480	So this is no longer a self-play kind of problem, right?
+6009480	6011280	This is just like a fixed opponent,
+6011680	6013120	and you're just solving,
+6013460	6016160	trying to maximize a score against that,
+6016280	6017140	and then, you know, zero otherwise.
+6017920	6020860	And so you have a sort of fixed environment
+6020860	6022500	where all you care about is just beating this guy.
+6023620	6027800	And once you have a good policy that you trained with,
+6027800	6036020	pick your favorite model-free RL algorithm, PPO or SAC or any kind of mixture of the, or VMPO or
+6036020	6040980	whatever, you now have a good policy that gives you a good label for what this one should do
+6040980	6046120	when playing against that player. And when you train multiple best response policies,
+6046360	6052440	you can basically then distill the RL algorithms into the labels for a given opponent. So you
+6052440	6056700	might have, let's say, a best response policy against Pi B, and then maybe you have a league
+6056700	6064220	of you know of opponents like pi b pi c pi d and you're going to take the best response policy
+6064220	6068300	that you train against each of these fixed opponents and for this one you're going to
+6068940	6074140	supervise them with the label that this one would provide so it is kind of like this is almost like
+6074140	6080540	a proxy for your mcts teacher right instead of mcs teacher you use a model free rl algorithm to find
+6080540	6086220	the best search action that you could do to uh to to kind of beat your opponent and then you're
+6086220	6092540	finally you're distilling the um the policy here into what is known as like a a mixed strategy
+6092540	6096140	where it's trying to basically average across all possible opponents you could play against
+6096140	6100220	and this is what gives you something that can do no bet no worse than like you know an average
+6100220	6104380	average selected opponent from the league and and so this gets around the problem of having
+6104380	6110700	to derive a teaching signal from mcts but it still fundamentally is about relabeling your
+6110700	6115180	your your states with better actions so that they improve your policy and just make sure this is
+6115180	6120700	like if you win against against win a game against this other policy you sort of reinforce all the
+6120700	6127340	actions yes on that trajectory yeah so here you can use a number of algorithms like ppo vmpo
+6128380	6134940	you know q learning even if you want like uh the specific algorithm here um can be you know it's
+6134940	6139100	usually a model free thing because you don't have search but it is an interesting connection from
+6139100	6144460	mcts and q learning that i i want to you know bring up so in mcts you do something where you
+6144460	6155820	You have a tree and through the resolution of your value function at the leaves of the tree or your approximate leaves of the tree,
+6155820	6164100	you can kind of back up through the sequence of many sequences and then obtain some sort of mean value estimate.
+6164420	6167820	Your Q is kind of derived from the average of a bunch of simulations.
+6167820	6176620	In model-free algorithms, there's often a component of estimating a Q value.
+6176620	6181740	And so Q values are often learned through TD learning, although in PPO, the way that
+6181740	6184920	the advantage estimation is not necessarily through a Bellman backup.
+6184920	6196100	But in Q learning, there's this kind of very cool trick where you do Q, S, A is backed
+6196100	6205140	up as r plus some discount factor times the max aq of your next step.
+6205140	6218600	So intuitively, how this works is if you have an MDP, and then this is terminal, what this
+6218600	6226280	is sort of saying is that like the best action you can take at this uh state is equal to the reward
+6226280	6231960	you take for you know taking this action plus the best that you can do at the next state so there's
+6231960	6237400	a sort of recursive and dynamic programming property of of mdps and you can train neural
+6237400	6242760	networks to basically try to enforce this this con this uh consistency right so you can say like
+6242760	6247400	well once i know the q value of this action i can then use that to kind of compute something about
+6247400	6251720	the q value support so when earlier i was like hey why are we training policy why don't we just train
+6251720	6259080	the value alone that that is what this is um this is a algorithm for recovering value estimates of
+6259080	6264520	intermediate steps when you don't have the ability to do forward search so you must collect a
+6264520	6271080	trajectory first of like n steps before you're able to do this trick um but the intuition is
+6271080	6275400	kind of the same which is that like knowing something about the q value here can tell you
+6275400	6280920	something about the Q value here and indeed you can recover a policy from a Q value. So you don't
+6280920	6285720	need to explicitly model the policy distribution. You can actually recover the policy distribution
+6285720	6293560	by doing argmax over your Q values. So Q learning or this kind of like approximate dynamic
+6293560	6299720	programming kind of propagates what you know about the future Qs backward like this. And you can see
+6299720	6305080	that there's a sort of similar structure that goes on here where in this case you're planning over
+6305080	6309080	trajectories your agent hasn't actually been to yet whereas in this case you're planning over
+6309080	6315160	trajectories your your agent has visited no um so so importantly why does q learning you know
+6315160	6319480	why was q learning a big deal right like it's because historically we just haven't had the
+6319480	6324520	ability to do search on fairly high dimensional problems like robotics or whatever so for a long
+6324520	6328760	time we kind of make the assumption that like okay well if we can't model the dynamics with
+6328760	6333160	like a world model or something we're going to instead just collect trajectories and then plan
+6333160	6336920	with respect to the only number that really matters which is reward okay so this is very
+6336920	6341960	interesting and then to unify this with our discussion of llms so with llms you're doing
+6341960	6347720	something you don't have q values but you're doing this sort of backwards learning where hey let's
+6347720	6353320	find the trajectories which pass some unit test in some coding environment and then let's reinforce
+6353320	6357560	those trajectories and then there's a huge difference between that and this forward
+6357560	6363080	approach with mcts and the reason you can do mcts and it's much more preferable to do mcts because
+6363080	6366040	because you can do it per move and make each move better
+6366040	6368480	rather than having to learn per trajectory.
+6368480	6371780	And hope, as Karpathy said, hope to learn this like-
+6371780	6372620	Through a straw.
+6372620	6374440	Yeah, so you get the supervision through a straw.
+6374440	6376540	Basically just upgrade all the tokens in a trajectory
+6376540	6377940	that might or might not have been relevant
+6377940	6379100	to getting the answer right.
+6379100	6382420	The reason you can do this much more sort of sample efficient,
+6382420	6384900	much more favorable thing with Go,
+6384900	6389360	is that because MCTS works in Go,
+6389360	6390700	you basically know that,
+6390700	6393400	hey, if I just do search locally here,
+6393400	6396360	and this search is sort of truncated at the end
+6396360	6398840	by this value function that works
+6398840	6402540	even if I haven't unfolded my whole trajectory,
+6402540	6405080	I can just say, this is my new policy,
+6406580	6409640	and I can improve in a more iterative, like local way,
+6409640	6414640	rather than having to unfold all these trajectories.
+6414720	6417540	So there was some research, I think from Google
+6417540	6422300	in 2023, 2024, where they did try to apply tree structures
+6422300	6423440	to reasoning.
+6423440	6426680	And I think the jury is still out as to whether this
+6426680	6427640	can ever work.
+6427640	6434320	So I would say we probably will see revisiting
+6434320	6438920	of this idea of forward search in the future.
+6438920	6441900	But there's two things that make MCTS very simple for Go,
+6441900	6444620	which is that value estimation is kind of concrete,
+6444620	6446140	and you can determine it for real.
+6446140	6450320	And then you can use it to truncate depth, as you said.
+6450320	6453660	And then the breadth is also determined.
+6453660	6456600	And what's critical is that the action selection algorithm,
+6456600	6459580	where you iteratively visit and grow the tree,
+6459580	6463900	is well suited for the size of problem that Go is
+6463900	6465180	and the depth of the problem.
+6465180	6467620	But for something like LLM reasoning,
+6467620	6469780	Pucked might actually not be a good enough heuristic.
+6469780	6472220	It might be too greedy with local tokens.
+6472220	6475760	And it might do something like, oh, only give you
+6475760	6479320	obvious thoughts that are correct, but not really solve your final problem.
+6479520	6479640	Yeah.
+6479740	6482820	So I would say the jury is probably still out on how, like,
+6483280	6486220	what the final instantiation of reasoning for LLMs would look like.
+6486220	6488440	And I wouldn't rule out that, like, this stuff could, you know, come back.
+6488720	6489440	But it's been hard.
+6489700	6494300	Don't LLMs sort of natively learn to do MCTS,
+6494460	6496620	where they'll try an approach and be like, oh, that doesn't work.
+6497380	6498160	Let's back up.
+6498220	6501740	Let's try this other thing and then go in the direction that proves to be more fruitful.
+6501740	6506780	Yeah, certainly I think the LLMs managed to do something that looks like real human reasoning
+6506780	6510420	without having to do an explicit tree structure.
+6510420	6515060	That being said, I think the idea of doing forward search and simulation to get a better
+6515060	6520820	sense of what is valuable might make a comeback, even though not exactly in the same instantiation
+6520820	6523060	as ALFCO.
+6523060	6529000	But just to make sure I understand the crux of it, like the breadth from the number of
+6529000	6534820	legal actions being wider and the depth from not being able to train a value function as
+6534820	6537000	easily because...
+6537000	6538800	So here's an example where LLMs break down.
+6538800	6543700	The CPUCK rule involves square root of n over 1 plus na.
+6543700	6549760	In an LLM, you're most likely never going to sample the same child more than once.
+6549760	6554040	So if you have, let's say, multi-steps of thinking, because language is so broad and
+6554040	6560520	open-ended, a sort of discrete set of actions is not really an appropriate choice for an
+6560520	6563660	LLM, even though they're discrete tokens.
+6563660	6567280	It's just such a large number that this type of exploration heuristic is probably not the
+6567280	6570280	right thing to do to guide how to search down a tree.
+6570280	6571280	Right.
+6571280	6577500	But I guess the crux comes down to the fact that in Go, you know that the MCTS is almost
+6577500	6582180	certainly better than your current policy, even though you haven't explored the end of
+6582180	6583180	any trajectory.
+6583180	6598080	And then in normal reasoning for LLMs or robotics, there's no way to just locally evaluate and improve your next move in a way that doesn't result in, in a way that's independent of actually like solving the problem.
+6598560	6599520	No way is a strong word.
+6599640	6606260	I think lots of people have thought about how to try to apply MCTS or its kind of successors like Mu0 to continuous control spaces.
+6606640	6610420	And I'm sure, you know, very cool research work is still ongoing to try to crack that problem.
+6610420	6619500	But yes, the seeming challenge right now is that most problems in much higher dimensional
+6619500	6624360	action spaces or something that's combinatorially much bigger like language, they don't seem
+6624360	6629600	as amenable to the kind of discrete action selection heuristics as well as kind of game
+6629600	6633060	evaluation type stuff that Go does.
+6633060	6638300	But that's not to say the idea of thinking into the future along multiple parallel tracks
+6638300	6641980	might not give you some information about like which way to search right like if you think about
+6641980	6647500	mathematics i think mathematics often occupies a little bit more of like a logical search kind of
+6647500	6651820	procedure where you kind of can back up you can kind of see like which paths seem good or not
+6651820	6656940	there's more of a rigid structure there whereas maybe like in a uh you know business negotiation
+6656940	6663980	or something um it's less of a tree and maybe you know something a bit different okay so we're not
+6663980	6667860	I'll see it so I can ask you some more questions about off the go and about AI research more
+6667860	6668860	generally.
+6668860	6674780	In 2021, Andy Jones had a paper called Scaling, Scaling Loss Reward Games.
+6674780	6679120	And he basically anticipated inference compute or inference scaling by showing that you can
+6679120	6682080	trade off test time compute and training compute.
+6682080	6686780	That is to say that you can spend more compute on the forward, the searching through the
+6686780	6688260	MCTS.
+6688260	6692000	And if you do that, you can get the equivalent performance as having spent more time training
+6692000	6693000	the model.
+6693000	6695960	So if you see this pattern,
+6695960	6697620	you might think, okay, well, with LLMs,
+6697620	6698860	you might do something like that in the future.
+6698860	6700640	In fact, that's what had ended up happening.
+6700640	6705160	Okay. So what is a kind of fun exploration one could do
+6705160	6709220	now to explore other axes of scaling in toy settings,
+6709220	6711880	which will be important to
+6711880	6713600	understanding what AI development
+6713600	6714700	might be like in a few years?
+6714700	6717500	Sure. Yeah. I think that indeed,
+6717500	6720920	test time scaling and reasoning and how it
+6720920	6727720	interacts with model size are quite profound when it comes to like how much needs to be
+6727720	6732440	actually done as explicit search versus how much can be packed into the forward pass of
+6732440	6737640	a neural network right and and how does a four passive neural network sort of learn how to do
+6737640	6741720	something that should be a sort of sequential and you know recursive step that's quite interesting
+6741720	6746120	yeah um so the yeah the andy jones scaling laws for board games paper is quite cool there's another
+6746120	6751160	really nice result from that paper where they where he showed that um not only can you predict
+6751160	6756840	scaling loss of like you know the sort of lm variety where um as you increase parameters
+6756840	6761960	you can decrease the amount of compute for search or vice versa he also showed that you can actually
+6761960	6768120	predict uh how much compute is needed to solve a larger version of the board game for example
+6768120	6773480	and then so with go you know which can scale from you know uh three by three to infinitely sized you
+6773480	6778280	know go board you might actually be able to sort of revisit this question and try to reproduce uh
+6778280	6782680	whether this shows up you know i actually started this project with this sort of a motivation that
+6782680	6787320	like does the bitter lesson or does our knowledge of scaling laws allow us to kind of execute a lot
+6787320	6792040	better on a sort of compute optimal go bot and can we can we kind of build a strong go bot without
+6792040	6795880	all the kata go tricks right just just by really focusing on the bitter lesson the scaling laws
+6796840	6801720	i have not been successful so far but i think it's it's sort of a fact that like usually when you
+6801720	6807080	want scaling loss to work you want to be in the regime where um the the recipe already works and
+6807080	6811240	the data sets are good rather than trying to kind of figure out how to do scaling while also trying
+6811240	6815400	to figure out what the the right data set are okay so so this is like the scientific understanding
+6815400	6820360	component in research often follows a step where you get something to work first and then you use
+6820360	6826120	that um system to collect data that then helps you build a mental model of how things work such as
+6826120	6830280	scaling laws right and and so usually actually you want to build a strong gobot using scaling laws
+6830280	6833000	You actually have to make a strong Go bot first and
+6833000	6834360	then use the scaling loss to
+6834360	6836100	kind of extrapolate a bit farther into the future.
+6836100	6838660	Say more, just so I understand, first of all,
+6838660	6841280	you're saying scaling loss did not work or you could not,
+6841280	6842860	there was no scaling loss pattern that you
+6842860	6844860	could see in your Go bot?
+6844860	6847400	Yeah. So, a mistake I made initially when I had
+6847400	6849960	some bugs around how MCTS labeling was working was,
+6849960	6853380	I would collect a bunch of data with an expert policy and
+6853380	6855720	then treat it as a supervised learning problem and try to
+6855720	6859340	identify scaling laws with expert datasets.
+6859340	6862620	You can indeed plot things that look like this,
+6862620	6864060	but if you're in a regime
+6864060	6865860	where your policy is not working well,
+6865860	6868740	you might be just studying scaling laws on bad data.
+6868740	6871280	Just like one important implementation details,
+6871280	6873760	if you want to study a scaling laws problem,
+6873760	6876940	you have to have a problem for which the data is good,
+6876940	6878920	the architecture is good, and there's no bugs,
+6878920	6881080	and then you solve it there.
+6881080	6884680	X and T, I wasn't able to apply scaling laws to
+6884680	6888460	direct what to look at until
+6888460	6892540	i had the rest of the system working and this sounds obvious like to do researchers of course
+6892540	6897020	you want to have like a working bug-free system before you study scaling but uh just as a sort of
+6897020	6900780	advice for practitioners on like where i actually tripped up when i started this project was
+6900780	6905100	you don't necessarily want to kind of jump into the science of studying your man-made artifact
+6905100	6910620	before your man-made artifact is like interesting enough to be studied speaking of compute so if you
+6910620	6916700	can look at these charts of compute used to train the best ai model in the world over time
+6916700	6922640	going back 10 years and it's a very smooth line in log space that is
+6922640	6927520	exponentially growing year over year except there's this huge aberration and
+6927520	6932120	that aberration is off like zero which is trained on way more compute than any
+6932120	6938120	other AI model at the time it was like three E23 flops that sort of comparable
+6938120	6944720	to like a frontier LLM I mean orders the magnitude off but so and so the other
+6944720	6949360	The question is, especially with you being able to get something off, did you train on your own?
+6949360	6958600	I got a donation from Prime Intellect for about 10k and then I spent maybe the first 4k doing exploratory research.
+6958600	6961600	And then about 3k on the final run.
+6961600	6965640	And then some of it remaining for serving the model.
+6965640	6966600	Cool.
+6966600	6970680	Yeah, is there a sense that they just did a bad job training it if you can do it in 10k now?
+6970680	6975240	uh the compute required to be the first to do something is always like much larger than the
+6975240	6978920	compute it takes to catch up and it's the same story playing out in lms right like once someone
+6978920	6984440	else has done it um you could use tricks like distillation you could use um uh all sorts of
+6984440	6989080	like kind of crutches to kind of bootstrap your way to success so with my own bot that i've hosted
+6989080	6994600	online um i actually used uh sort of best response training against the kata go models to kind of get
+6994600	6999480	a strong level performance and um you know as a time of recording i'm validating whether this
+6999480	7005000	can be uh i can kind of do that first step which is to do the tabular rasa right um but importantly
+7005000	7008120	for research you often want to start from a good init right so so the kind of simple thing i did
+7008120	7014280	first was train best response agents against kata go yeah um alpha zero team they did not have any
+7014280	7017560	policy that they could train against right because they were trying to do everything tabular rasa
+7017560	7021320	so um and being the first to do it means that you're prioritizing getting the thing working
+7021320	7025960	rather than like let's say the most compute efficient uh possible implementation so um this
+7025960	7027500	This actually plays out in robotics as well.
+7027500	7029440	Like if you look at the kind of frontier
+7029440	7032080	of large models trained for robotics,
+7032080	7033520	the scatter plot is all over the place
+7033520	7035000	and there isn't a very clean line
+7035000	7037360	the way that there is for frontier LLMs.
+7037360	7040320	And that is because the folks training these models
+7040320	7044960	often are not at the scale where every flop counts
+7044960	7046800	and they need to like kind of squeeze out
+7046800	7048100	the performance of every single flop
+7048100	7050820	as the dominating deciding factor in pre-training, right?
+7050820	7052560	Instead, their focus is more like
+7052560	7054700	we want a certain capability to show up,
+7054700	7058780	So we optimize the training setup to kind of make it easy to derive that capability.
+7059180	7062780	And once you have that capability, well, invariably, if you scale up the compute,
+7063020	7064880	you are forced to kind of make it compute efficient,
+7064960	7067440	because this is like hundreds of millions of dollars we're talking about.
+7068260	7072960	But in the past, when compute for experiments was kind of more plentiful
+7072960	7078400	or not accounted in a way that the researcher was really responsible for,
+7078400	7080660	then you kind of end up with people optimizing for things
+7080660	7083060	besides kind of being on the compute optimal Pareto frontier.
+7083280	7084600	I see, like speed or something.
+7084700	7089180	like time to result or just getting it to work i think the first alpha go like probably they had
+7089180	7093420	lots of compute and they didn't need to be um they didn't need to worry too much about making it the
+7093420	7097740	most compute optimal thing and how much of the improvements the compute efficiency are methods
+7097740	7104060	that did not exist as of 2017 versus things which they could have done in 2017 but um yeah great
+7104060	7108460	question so so going into this project i kind of knew in the back of my mind that like things
+7108460	7112700	always get easier to do over time and i want to see like where where is go at given that like
+7112700	7117740	it didn't seem like there has been any major open source you know uh strong bot it's after
+7117740	7121980	katago in 2020. uh and then you know reading the katago paper there's a lot of clever ideas i was
+7121980	7126220	kind of wondering like okay uh let's look let's see if the bitter lesson has happened where like
+7126220	7131340	a lot of these kind of tricks just sort of go away because the nvidia made faster gpus right and so
+7131340	7136060	uh roughly where are we on that so um again this is not a peer-reviewed claim so this is just my
+7136060	7141740	preliminary um you know vibe guess on like what i've seen based on my own experiments but it seems
+7141740	7148220	like um you know architecture choices don't matter that much you know transformer versus resnet
+7148860	7152380	we're we're at the sort of speed of gpu where the size of the model is not so big that this
+7152380	7158860	really matters um you can actually simplify this setup quite a lot so instead of doing a
+7158860	7163420	distributed asynchronous rl setup with replay buffers and pushers and collectors you can kind
+7163420	7168380	of do a a dumb synchronous thing where you like collect you just train a supervised learning model
+7168380	7172140	and then you collect again and so there's like opportunities to simplify infrastructure
+7172940	7178060	nvidia gpus have indeed got faster so whereas kata go was trained on v100s you can train on
+7178060	7183820	like half the number of you know desktop blackwell gpus and it still works um and
+7185260	7189180	some of the kind of auxiliary supervision objectives that kata go developed aren't
+7189180	7193420	really necessary if you have a strong initialization right so if you're initializing
+7193420	7198300	against you know best response training against kata go itself then your own model actually needs
+7198300	7202540	none of the tricks that kata go needs yeah so so then the core thing is like how can you get as
+7202540	7207340	quickly as possible to some strong opponents and um that matters a lot more than the specific
+7207340	7211900	architectural innovations but there are still some nice compute multipliers so i found that
+7211900	7216860	training on 9x9 boards was very nice for resolving end game value functions and then like if you can
+7216860	7221740	co-train that on a architecture that can transfer between 9x9 and 19x19 then you can really cut down
+7221740	7227900	the warm start time to learn that from scratch i think alpha go zero their plot was um first 30
+7227900	7233820	hours or so are spent basically catching up to the supervised learning baseline um and you can
+7233820	7237900	cut down that time a lot by kind of pre-training on a small board and then and then like you know
+7237900	7243820	warm starting that into your you know 19x19 board play uh there were some other stuff like you know
+7243820	7248780	varying the number of sims between episodes this turns out to be not that sensitive actually like
+7248780	7254780	you can kind of you know fix it or increase it doesn't matter too much um but so anyway it's
+7254780	7258140	kind of just nice from a scientific perspective just revisiting like an old paper and seeing like
+7258140	7261900	what really matters this is a sort of tangential question but why is it okay to have a buffer in
+7261900	7265500	off the go because every time i talk to any research here they're telling me about how bad
+7265500	7270860	it is to be off policy but then the way a naive implementation of alpha goes zero would work
+7270860	7277500	is that most of the moves in a given backward step or at a batch of backwards steps
+7277500	7285180	would be not among the ones that were made by the most recently trained model.
+7285540	7286200	So why is that okay?
+7286620	7287120	Great question.
+7287220	7287320	Yeah.
+7287420	7292740	And this gets into the sort of fundamental off policy versus on policy reinforcement
+7292740	7293620	learning kind of questions.
+7294060	7302040	So as you recall, in MCTS, you take actions that you took and you relabel them to take
+7302040	7303760	different actions on the same states, right?
+7303760	7306680	So the off policy part here comes where,
+7306680	7308700	what if you're relabeling states that
+7308700	7310760	your new policy would never visit?
+7310760	7313040	What's the point? You're wasting capacity.
+7313040	7315620	In the extreme limit, imagine your distribution of states in
+7315620	7316780	your training buffer are
+7316780	7318360	all states that you would never visit.
+7318360	7320760	Then you're basically supervising them
+7320760	7324820	to take good actions on states you would never achieve,
+7324820	7326520	and therefore your policy can get really bad.
+7326520	7331500	So this is where off policy can really hurt AlphaGo.
+7331500	7335320	However, if you interpret this from the dagger perspective,
+7335320	7337700	which is basically saying a way to correct
+7337700	7341320	yourself back to the optimal trajectory given some data,
+7341320	7344660	what you want in an algorithm like this is
+7344660	7347120	to have mostly states that you would visit,
+7347120	7349800	but then you have a small percentage or maybe a reasonable
+7349800	7353080	percentage of states in this high-dimensional tube
+7353080	7356140	around your optimal trajectories.
+7356140	7359720	Any of those states are given a supervision target to
+7359720	7363100	sort of funnel you back into your optimal trajectory.
+7363100	7365260	So maybe I can just draw quickly here.
+7365260	7369540	Great. So in sort of a dagger style setup,
+7369540	7372220	what your kind of optimal training data distribution is,
+7372220	7376040	is that here is your optimal states and actions.
+7376040	7377720	So this is like, you know, you wanna be in this state,
+7377720	7379020	you wanna be in this state,
+7379020	7381780	you wanna be in this state, and then you win here.
+7382840	7384820	And then these are your optimal policy actions.
+7384820	7388080	So these are the things that you definitely wanna train on.
+7388080	7390720	But to make it robust to disturbances,
+7390720	7393360	you want to make sure that if you happen to drift off
+7393360	7395320	into some other states,
+7395320	7397640	you can kind of funnel yourself back into.
+7397640	7399240	But why isn't this a fully general argument
+7399240	7400540	for off-policy training?
+7400540	7401940	This is actually why you want to do
+7401940	7403460	off-policy training sometimes.
+7403460	7406800	Is that like, you don't want to have a compounding error
+7406800	7408000	where if you make a mistake,
+7408000	7409740	you don't have the data of how to return back
+7409740	7411320	to your optimal distribution.
+7411320	7415000	And so optimal control does not really say too much
+7415000	7420420	about how to not accidentally get here,
+7420420	7421880	because it's making the assumption
+7421880	7424000	that once you learn the policy, you're going to get here.
+7424000	7426700	But in applications like robotics,
+7426700	7429220	I don't know, a gust of wind blows you slightly off,
+7429220	7431140	and then now you need to correct.
+7431140	7432560	Or the friction on one of your tires
+7432560	7434620	is a little bit lower than the other wheel,
+7434620	7436120	and then now your car is drifting,
+7436120	7437620	and you've got to correct it.
+7437620	7440560	So these kind of things in more real environments
+7440560	7442880	often happen where like, actually, there
+7442880	7448800	funny uh quote about chess and also go it's like the problem with uh the problem with go and chess
+7448800	7452560	is that the other player is always trying to do some right like uh so so like you know things
+7452560	7457680	can kind of drift off yeah and you always want to be able to correct uh back to your back to your
+7457680	7463040	winning condition so so your replay buffer really should have like your you know the states that
+7463040	7468560	your policy would visit plus some distribution of states that you might drift to and then how to
+7468560	7474720	return back to your optimal states yeah now if you take this to the extreme and you say like well
+7474720	7476800	let's uh we don't have any of this data
+7480960	7488480	and we're gonna just like be labeling with mcts um you know states that are so far away from our
+7489040	7495760	optimal behavior like this this bag of states over here well like now yeah i mean like each
+7495760	7498300	each of them gets a MCTS label,
+7498300	7499860	and your policy learns how to take
+7499860	7501720	sort of the best possible action here,
+7501720	7502560	but you never get here.
+7502560	7503740	So like you're training your model
+7503740	7505340	on states you would never reach,
+7506400	7509260	like this is not there, so then this is a problem, right?
+7509260	7511520	And this is where off policy can really hurt.
+7512440	7514540	So actually, as part of this project,
+7514540	7517840	I did try an experiment where I took a bunch of trajectories
+7517840	7520760	and to try to saturate the GPU as much as possible,
+7520760	7525220	what I did was I took random states from the data set
+7525220	7528260	and re-ran MCTS on just those states.
+7528260	7530560	So instead of playing a whole game where I'm doing MCTS
+7530560	7534200	on every move, I just ignore the sort of causality of moves
+7534200	7536080	and just pick random board states,
+7536080	7537880	and I just label those with my current network.
+7537880	7540760	And I might revisit old states that I've labeled before
+7540760	7542980	and relabel them again with my current network.
+7542980	7544820	And so in practice, this actually does work.
+7544820	7547580	You can actually say, like, let's take some states
+7547580	7550820	that are reasonable and constantly be relabeling them
+7553420	7554260	while we're training.
+7554260	7557820	And so this actually starts to converge on a very robotics-like setup, which is very common,
+7557900	7560220	which is you have your data set of trajectories,
+7560880	7564660	and then you have something like a replay buffer pusher.
+7570140	7572520	And these are off-policy, offline trajectories, right?
+7572520	7581520	So your replay buffer pusher pushes transition tuples to the replay buffer.
+7584260	7589380	Then you have some job that's continuously
+7589640	7593360	re-planning what
+7593360	7596840	the best action you should have done instead of taking this action.
+7596840	7599580	So in robotics, it's actually very common to use
+7599580	7601540	the minimize TD error,
+7601540	7604500	so like your Bellman updater,
+7604500	7611380	constantly is pulling things from here and trying to satisfy the QSA.
+7614260	7622500	So, and then from here you have your trainer,
+7623720	7631840	which is trying to fit the S to A, or fit the Q to the Q target.
+7631840	7634600	So here you can think about this as a sort of planner, right?
+7634600	7639480	You visit old states that you've been to, and you take your current model and
+7639480	7643220	you rethink, what could I have done better if I visited this?
+7643220	7647960	And so this is actually how off-policy robotic learning
+7647960	7649720	systems are usually trained.
+7649720	7651460	These days, there's a simpler recipe.
+7651460	7655600	But in the Google QT op days, we did things like this.
+7655600	7656640	So what is the trainer?
+7656640	7657140	Oh, yeah.
+7657140	7665820	The trainer is you try to minimize QSA and QTarget.
+7665820	7667780	Wait, so can you explain the whole setup again,
+7667780	7668500	like at the high level?
+7668500	7669060	Yeah.
+7669060	7672520	So you have your off-policy data that came from various policies.
+7672520	7676360	you're constantly pushing transitions that you saw before to a replay buffer.
+7676360	7679600	And then you've got this thing called a Bellman updater,
+7679600	7681980	which basically replans instead of this action,
+7681980	7686140	what action should I have taken at S to have a better value.
+7686140	7688900	And the way you enforce that is you try to minimize the TD error.
+7688900	7691840	So actually, given this, you have S prime, right?
+7691840	7694880	You compute Q of S prime,
+7694880	7697660	and you find the action that should go with
+7697660	7700540	S prime that makes this Q value as high as possible.
+7700540	7702680	and then you add that to the reward here,
+7702680	7704220	and that gives you your actual target.
+7704220	7706280	So for this current S and A,
+7706280	7710160	your Q target is this.
+7710160	7715460	So now you send back the Q target to this transition.
+7715460	7719920	So with this tuple, you pair with that a Q target.
+7720400	7722600	Then here on the trainer,
+7722600	7725020	you simply just use supervised learning and you
+7725020	7728480	minimize your current networks QSA with its target.
+7728480	7730360	Got it. Okay. So in the background,
+7730360	7734780	you're just like, hey, let me basically think through how valuable were all these actions
+7734780	7735780	actually.
+7735780	7736780	Yeah.
+7736780	7740420	In a more optimal policy where you're trying to maximize this, what is the cue target of
+7740420	7741420	this transition?
+7741420	7742420	It's sort of like basically daydreaming.
+7742420	7743420	Exactly.
+7743420	7744420	Yeah.
+7744420	7746600	You can think about it's like you're kind of going back in hindsight and being like,
+7746600	7752440	hmm, like given what I've seen in the historical buffer, like was there a better action I could
+7752440	7753440	have taken?
+7753440	7754440	Yeah.
+7754440	7757680	Now, the connection to Go here that I tried and it was moderately successful, but too
+7757680	7764240	complex to kind of like open source was um you replace this with like a mcts relabeler
+7766000	7774320	where instead of doing this kind of target network computation you run mcts on your transition right
+7774320	7779040	so in in this case you have your state your action and then whether you want or not at the game
+7779680	7782720	and actually you can just toss these two you don't you don't care about these ones you just take your
+7782720	7789040	state and you just plan mcts to get your best policy you know pi
+7792960	7799440	on your current network right not not the network that took this action but your current best policy
+7799440	7805200	network you just rerun your search offline on these transitions and um if these are transitions
+7805200	7809920	that your policy can get to then this actually acts as a very nice stabilizing effect and also
+7809920	7814240	the one other benefit is that you can like kind of fully saturate your gpu better because you're not
+7814240	7820640	like blocking on the go game to kind of like give you board states you just simply search across all
+7820640	7825280	board states at any depth in peril yeah so and then here the trainer would be just you know
+7825280	7830400	predict the mcts label as possible so so again like this kind of works and this is quite relevant
+7830400	7834560	in robotics where you're really you just have a lot of offline data and you can't simulate things
+7834560	7835860	things like MCTS.
+7835860	7839980	But in practice, it does run into the problem where if
+7839980	7843620	the current model is looking at states that it would never reach,
+7843620	7845320	then it's kind of wasting capacity.
+7845320	7847100	And so you have to be a little bit careful here.
+7847100	7850940	So the on policy thing, and also much of RL has kind of converged
+7850940	7854060	to a much more on policy setup, where they don't really try to
+7854060	7855840	directly train on off policy data.
+7855840	7858580	At best, they use off policy data as a way to reduce variance, but
+7858580	7860440	not directly influence the objective.
+7862060	7863760	So why have they converged to that?
+7863760	7864760	It's just more stable.
+7864760	7865760	Okay.
+7865760	7866760	Yeah.
+7866760	7873740	So you might use the off-policy queue as a way to do advantage computation, like queue
+7873740	7876280	minus sum of queue.
+7876280	7877280	That's kind of like your...
+7877280	7879280	Or sorry, like sum of...
+7879280	7882700	There's n actions and then...
+7882700	7888160	So this is your value and then this is your current queue values.
+7888160	7892000	Your advantage for that action is the average value minus your current one.
+7892000	7897040	So people can try to estimate Q in an off-policy way and then just use advantage here.
+7897040	7903880	And then if there's a problem in these dynamics, it doesn't blow up your loss as much.
+7903880	7908120	And so in robotics, there's a kind of convergence towards more like using off-policy data to
+7908120	7911520	just shape your rewards but not actually be directly here.
+7911520	7917280	I'm reminded now of our earlier conversation of why MCTS is so favorable as compared to
+7917280	7921440	the kind of reinforce a policy gradient kind of thing LLMs do.
+7921440	7925200	And this might be totally wrong, but I wrote a blog post a few months ago about how RL,
+7925200	7929820	at least policy gradient RL, is even more inefficient than you might think.
+7929820	7934760	And so the inefficiency one thinks about naively is the fact that you have to roll out a whole
+7934760	7938720	trajectory in order to get any learning signal at all.
+7938720	7942740	And so as these trajectories become longer and longer, as an agent has to, instead of
+7942740	7949320	just previously complete the next word in the sentence, it has to go instead to, hey,
+7949320	7953960	two days worth of work to figure out even if you even did this project correctly, the
+7953960	7958840	amount of information per flop has been decreasing.
+7958840	7961720	As you had to unroll two days worth of thinking in order to see if you even did something
+7961720	7967120	correctly to like, did I implement this feature, the amount of samples per flop has been decreasing.
+7967120	7975320	But so you can think of, you're trying to maximize as you're learning bits per flop,
+7975320	7977500	right?
+7977500	7994200	And this is, you can think of bits per flop as samples per flop times bits per sample.
+7994200	7999600	And what I just mentioned a second ago is that the samples per flop go down as RL becomes
+7999600	8002000	more and more along horizon.
+8002000	8007720	But at least this kind of naive RL is also terrible from a bits per sample perspective.
+8007720	8010120	And here's what I mean, at least compared to supervised learning.
+8010120	8017120	So early on in training, let's say you have a vocabulary size for an LLM that is 100k
+8017120	8018160	long.
+8018160	8021760	So there's 100k possible tokens that one could answer.
+8021760	8023600	And you have a totally untrained model.
+8023600	8031620	And you have a prompt like, the sky is.
+8031620	8035960	With supervised learning, what would happen is that the model would have some probability
+8035960	8038660	distribution over all the things it could say.
+8038660	8043160	There's a label that says actually the term here is blue, and it would learn basically
+8043160	8048080	for cross entropy loss exactly how far its distribution is from correctly saying blue.
+8048080	8055860	Now if you were doing this through RL, you would say the model would try the sky is halicon.
+8055860	8057660	Nope, that's wrong.
+8057660	8059380	The sky is told.
+8059380	8060620	Nope, that's wrong.
+8060620	8064860	wrong this is a totally untrained model right and so you would have to do this on the order of a
+8064860	8070620	hundred thousand times in order to just stumble on blue then get some learning signal off of that so
+8070620	8074700	if you're in the supervised learning regime and you just get you have your distribution of
+8074700	8080060	probabilities you get told uh that it's blue and you figure out how far off you are the amount you
+8080060	8086220	learn is um is a function of your pass rate so like the further away you are from blue the more
+8086220	8090860	you've learned to go towards blue using cross-entropy loss and so you can think of it as
+8090860	8096620	like your pass rate your like prior probability of having said blue and as a function of that like
+8096620	8103900	in supervised learning through cross-entropy loss you would you would learn negative log p p being
+8103900	8113580	pass rate bits once you get this label whereas in rl if you're just randomly guessing and
+8113580	8119580	seeing if it works or not that's um that's just basically going to be the entropy of a binary
+8119580	8128300	random variable which is and what's also tough here is that actually the distribution that you're
+8128300	8134220	sampling under is your policy's distribution right so so it's like if your policy has no chance of
+8134220	8139180	sampling blue then you will never get a signal exactly right right so that's that's being modeled
+8139180	8144300	by the fact that your probability of sampling blue is extremely low.
+8144300	8147900	If you do sample it, you do learn as much as you would have learned in a supervised learning.
+8147900	8152340	In all other cases, like 99.99% in an untrained model,
+8152340	8157300	you're just learning incredibly little from seeing how the con is not the correct word
+8157300	8159020	or told is not the correct word.
+8159020	8161060	And that's what happens most of the time.
+8161060	8163300	So you're just like learn very little.
+8163300	8168940	So if you try to graph, if you put on the x-axis your pass rate,
+8169180	8174180	and here you put the bits you're learning from a sample.
+8179620	8184620	If you have like 0% here, 50% here, and 100% here,
+8185240	8186940	so the end of trading you're here.
+8188300	8192040	If you have supervised learning,
+8192040	8195220	negative log pass rate would look something like this,
+8195220	8200220	And then the binary random variable would look like this.
+8203620	8208620	And this is, depending on whether you're doing knots or bits,
+8209140	8210940	oh yeah, if you do bits, it's like one, right?
+8210940	8212140	Here at the peak.
+8213020	8213900	This is like a coin flip.
+8213900	8215700	You learn the most from a coin flip.
+8216720	8218360	This is supervised learning.
+8218360	8220140	This is RL.
+8220140	8225140	However, the problem is you spend most of training
+8225220	8227420	in this regime, right?
+8227540	8229280	Like in the low pass rate regime.
+8230200	8232380	And in fact,
+8232420	8233400	of how fast you're learning
+8233400	8234840	is a function of how many bits
+8234840	8235760	per sample you're getting.
+8236560	8239460	And you're getting very little signal here.
+8239880	8242320	If you chart the pass rate
+8242320	8244780	on a log scale,
+8244840	8246420	so you put the x-axis on a log scale
+8246420	8248280	where like at the beginning of training
+8248280	8250180	with a vocab size of 100k,
+8250500	8252960	the pass rate is 1 over 100,000,
+8253380	8254960	then 1 over 10,000,
+8255220	8259820	1 over 1000, 1 over 100.
+8261160	8264880	And then, okay, what this graph looks like here,
+8265000	8267540	where supervised learning would look like this.
+8268980	8276620	And then RL, if you just basically crunch what I just showed there,
+8277440	8278500	it would look like that.
+8278900	8282060	Yeah, and arguably, you spend all your time here.
+8282060	8283060	Exactly.
+8283060	8285300	Potentially never even getting a single success, right?
+8285300	8286300	Exactly.
+8286300	8291080	So it's a sort of depressing plot in the sense that once you're here, it's not at all obvious
+8291080	8292220	how you get to here.
+8292220	8293220	Yeah.
+8293220	8297520	You know, once you're here, you have something, but you actually, in many RL problems, spend
+8297520	8298520	all the time here.
+8298520	8299520	Yeah.
+8299520	8302540	So there's a sort of question of how do you initialize so you're at least not at zero,
+8302540	8304620	but at a non-zero pass rate?
+8304620	8305620	Yeah.
+8305620	8310360	One more thing I'd like to add about bits per sample that's very relevant to any kind
+8310360	8316920	machine learning problem is that, and there's a connection to soft targets and distillation,
+8316920	8321240	where if you have access to the logits, right, not just the one hot, like this is a sort of one hot
+8321880	8328760	token answer. If you have access to the soft targets, the entropy of this distribution is
+8328760	8334600	far, far higher than the one hot. So there's actually way more, there's way more information
+8334600	8338080	and bits per sample in a soft label.
+8338460	8341240	So that's why distillation is so effective per sample,
+8341380	8343600	is that it's actually giving you way more information per sample.
+8343600	8344620	Ah, yeah.
+8344780	8345920	Well, I wonder what the equation would be.
+8346160	8346600	But obviously...
+8347220	8348620	It would just be the entropy of this distribution.
+8348860	8350480	So the entropy of this is zero.
+8350700	8350860	Yeah.
+8351300	8353900	The entropy of this is like, you know, the entropy equation.
+8354400	8356680	And this is also why, like, you know, AlphaGo is quite beautiful.
+8357040	8359960	In AlphaGo, you don't train the policy network
+8359960	8362360	to imitate the MCTS action.
+8362360	8365200	you train it to imitate the MCTS distribution.
+8365200	8365660	Interesting.
+8365660	8367020	But both of these are actually valid.
+8367020	8369340	And if you wanted to do a scientific experiment of like,
+8369340	8373500	how important are this kind of soft label, dark knowledge distillation,
+8373500	8377840	you can run an experiment where you retrain the policy network on the action
+8377840	8379640	MCTS selected rather than the software.
+8379640	8381220	Interesting.
+8381220	8383520	Earlier I was sort of stumbling around.
+8383520	8386560	This intuitively, why is this ability to do
+8386560	8394560	iterative search where you don't necessarily need to be able to win the game in the beginning.
+8394560	8399440	You just need to be able to improve your current policy. Why is that so powerful a capability in
+8399440	8405440	learning as compared to how LLMs currently learn RL? And yeah, it's exactly this thing of,
+8406480	8411520	this is considering your pass rate of the entire trajectory. I just actually don't know a formal
+8411520	8416080	way to think about this. Maybe you should help me out here. Why is AlphaGo an elegant RL algorithm?
+8416080	8427180	So the major reason is that you never have to initialize at a 0% success rate and solve the exploration problem of how to get a non-zero success rate.
+8427700	8431060	And this is what allows you to hill climb this beautiful supervised learning signal.
+8431720	8442740	And if you look at the actual implementation of AlphaGo, every step of the way, there's actually no TD error learning or dynamic programming, at least explicitly.
+8442740	8448980	it's just supervised learning on a value classification as well as a policy you know
+8448980	8455180	KL minimization so it's just a super supervised learning problem on improved labels and so the
+8455180	8459200	training is very stable right you can train like as big of a network as you want you can kind of
+8459200	8462940	retrain this on the data set everything will just go stably the infrastructure is very simple to
+8462940	8466980	implement as well you don't need a complex distributed system to kind of keep everything
+8466980	8472160	on policy at the end of the day you're just saying like I have some improved labels let's
+8472160	8475520	retrain my supervised model on these targets.
+8475520	8477580	And so you're always in this beautiful regime
+8477580	8479600	where you're just trying to improve the policy
+8479600	8483720	rather than escape this kind of like sort of local minima
+8483720	8486340	where every signal is flat all around you.
+8486340	8488320	So one way to draw the curve is like,
+8488320	8490900	if you draw the sort of win rate of an MCTS policy
+8490900	8492560	versus the raw network,
+8492560	8495280	let's say that's dotted line is the raw network,
+8495280	8498960	the MCTS policy kind of looks like this.
+8498960	8500920	And so every step of the way,
+8500920	8503220	this supervision signal is very clean.
+8503220	8503960	Right.
+8503960	8508060	You're never in a situation where the MCTS is kind of like
+8508060	8509240	giving you no signal.
+8509240	8511780	Yeah. Unless your MCTS distribution
+8511780	8514300	converges to exactly what your policy network predicts.
+8514300	8515800	Yeah, yeah, yeah.
+8515800	8517680	Okay, that's a great way to explain it.
+8521100	8523380	Cool, okay, maybe we sit down and
+8523380	8525100	I ask some questions about automated research.
+8525100	8526220	Sounds good.
+8526220	8529300	One thing I really wanted to talk to you about is that you
+8529300	8533380	did a bunch of the research for this project
+8533380	8538460	through this kind of automated LLM coding assistant loop.
+8538460	8543760	And there's an idea that if you fully automated AI research,
+8543760	8545740	you could have some sort of singularity.
+8545740	8546980	Obviously, we're not there yet.
+8546980	8548600	But to the extent that we have early indications
+8548600	8550100	of what this process might look like,
+8550100	8554240	I am curious what your observations about what
+8554240	8556120	the AI is good at, what it's not good at,
+8556120	8559280	what you think about this scenario, its likelihood,
+8559280	8562520	eventually, what thoughts you have about this in general?
+8562520	8563320	For sure, yeah.
+8563320	8568720	I think automated scientific research is one of the most exciting skills that
+8568720	8570460	the frontier labs are developing right now.
+8570460	8574000	And I think it's important for everyone who's doing any kind of research to
+8574000	8576720	get a good intuition of what it can do now and what it can't.
+8576720	8580500	And how might the sort of science process work in the future once we're having
+8580500	8583080	AI's automating a lot of this investigation.
+8583080	8589120	So in brief, I mostly use Opus 4.6 and 4.7 throughout working on this.
+8589120	8595800	And what works is that the models can do a very good job of doing hyperparameter optimization.
+8596260	8599460	So in the past, people would kind of come up with a search base of hyperparameters like
+8599460	8603060	learning rate and weight decay and maybe how many layers are in your network.
+8603360	8607300	And they would just kind of do a grid search or a sort of Bayesian hyperparameter optimization
+8607300	8608500	approach.
+8608680	8610520	And then it would find some tuned parameters.
+8611120	8617760	The kind of really cool thing that automated coding can do now is that it can search a
+8617760	8619760	a much more open-ended set of problems.
+8619760	8621440	It can say like, well,
+8621440	8623580	I've identified that the gradients
+8623580	8624760	are small in this layer,
+8624760	8625940	so let me change it up here.
+8625940	8627760	Let me rewrite the codes of the data later.
+8627760	8630040	Data Loader has a new augmentation I came up with.
+8630040	8632520	Let's try to find
+8632520	8634040	the best way to fit the constraints
+8634040	8635140	of the optimization problem.
+8635140	8638480	You end up with this much more flexible and high-level,
+8638480	8640700	almost like grad student like ability
+8640700	8643640	to just grind a performance metric.
+8643640	8645600	So this can squeeze out quite a lot of performance.
+8645600	8650440	You can, on a fixed data set with a fixed time budget, improve perplexity by quite a
+8650440	8656340	lot on a sort of classification problem like LLMs or Go.
+8656340	8660240	And it is also fantastic now at basically executing any experiment.
+8660240	8665100	So I have a Claude skill that I wrote called experiment, where I give it a description
+8665100	8666720	of what I wanted to plot.
+8666720	8670740	And I just describe, here's the x-axis I want, here's the y-axis, answer this question for
+8670740	8671740	me.
+8671740	8675240	And it'll go run off and do all the experiments, compile the plot, make a report, and suggest
+8675240	8678080	like what might have caused it or so forth.
+8678080	8680680	So that's what works quite well today and I think we can
+8680680	8682840	expect that these abilities get better in the future.
+8682840	8686700	But it's also useful to know what is it not doing so well today.
+8686700	8689920	So on my blog version of this tutorial,
+8689920	8693220	I have a plot of basically all of the experiments I did,
+8693220	8696720	grouped in a tree where every node represents
+8696720	8699760	a failed successful or mixed experimental result.
+8699760	8701240	Then from there, it branches off into
+8701240	8703560	a child where it's like the follow-on experiment.
+8703560	8708560	Occasionally, I'll kind of rabbit hole down a track like this off-policy MCTS relabeling,
+8708560	8710960	do a few experiments and then realize it's probably not worth it.
+8710960	8713280	So then I'll kind of jump to a completely different track.
+8713280	8715420	And I call these kind of things like rows.
+8715420	8720600	So what I find is that current closed models that we can access, the public can access
+8720600	8725720	today, they don't seem to be that great at selecting what the next experiment should
+8725720	8727560	be in a given track.
+8727560	8732160	And they don't seem to be able to kind of step back and do the lateral thinking of like,
+8732160	8733960	wait a minute, this track doesn't really make sense.
+8734480	8736340	Let's go back to first principles
+8736340	8739520	and think about what the bottleneck might be
+8739520	8740860	or what are we trying to achieve?
+8741140	8743700	And so often I had to catch infra bugs myself
+8743700	8745900	by prompting the right question to clouds,
+8746060	8748720	investigate what is causing this discrepancy,
+8748760	8749940	and then it'll answer the question.
+8750460	8752580	I think with Mythos class models
+8752580	8754420	or Mythos++ models coming online,
+8754840	8756400	maybe this just completely changes
+8756400	8759540	and these problems just fall to just improve scaling.
+8760440	8761280	But at the same time,
+8761280	8766760	I think there's a lot of rich opportunity to develop RL environments that might incentivize
+8766760	8768120	this kind of lateral thinking.
+8768120	8772500	And so one of the motivations for setting up this Go environment was that I think that
+8772500	8778260	Go captures a lot of very interesting research problems, often overlapping with LLMs or robotics.
+8778260	8781060	And yet it's very quick to verify.
+8781060	8784520	The outer loop is ultimately like, does the agent do what I think it does?
+8784520	8787600	And you can check the outcome of a Go game quite easily.
+8787600	8791900	And then the inner loop involves all this kind of like research engineering around distributed
+8791900	8796900	systems, predicting whether an idea is going to work or not, predicting the difference
+8796900	8800200	a particular modification to your training algorithm might make.
+8800200	8804320	And I think there's a rich library of subtasks and sub-environments that you can kind of
+8804320	8809060	train an automated scientist to work on with Go as a sort of outer verification loop that
+8809060	8814700	then once you acquire these skills, maybe you can apply them to other domains like biosciences
+8814700	8815700	or robotics.
+8815700	8817020	Or automating AI research.
+8817020	8817860	automating AI research.
+8817860	8822860	Which is the real crux or the scary slash incredible thing
+8823820	8826840	of just making AIs making future versions of AIs.
+8826840	8828060	And you're suggesting the outer loop here
+8828060	8830900	could just be your win rate against CataGo, basically?
+8830900	8833120	That's one of them.
+8833120	8834840	I think there's a lot of deeper questions
+8834840	8835740	that one could tackle, right?
+8835740	8838540	So for example, let's say you have an idea
+8838540	8842260	on how to improve a scaling log compute multiplier.
+8842260	8843420	Yeah.
+8843420	8845380	The outcome isn't necessarily like,
+8845380	8848600	I achieved the best Go bot ever.
+8848600	8849680	The outcome might just be like,
+8849680	8853260	can I predict what the win rate of my Go bot will be?
+8853260	8855160	Or can I predict the scaling law plots
+8855160	8856680	that emerge from my idea?
+8856680	8857520	But then you can verify
+8857520	8859100	that you haven't kind of reward hacked anything
+8859100	8861780	by using a very verifiable game like Go on the outer loop.
+8861780	8863580	I think there's a couple of interesting
+8863580	8864940	follow on questions.
+8864940	8867080	There's questions on the inner loop and the outer loop.
+8867080	8869880	On the inner loop, there's a question of
+8869880	8874600	how locally verifiable any modification you might make is.
+8874600	8879400	That is to say, would you know whether something is actually improvement or
+8879400	8881420	degradation, some idea you try out?
+8881420	8885480	Would you know that if something isn't working as a result of a bug, or
+8885480	8887480	is it the result of the idea itself being wrong?
+8888660	8890880	Ilya was talking about why having,
+8890880	8895380	one of the reasons he thinks he's a good researcher is, he is a good researcher.
+8895380	8901740	One of the things he thinks makes him a good researcher is that he has intuition
+8901740	8906100	about he has strong belief in what the correct idea is,
+8906100	8910560	and he is able to persevere through bugs and know which things are
+8910560	8913320	bugs versus mistakes in the fundamental idea
+8913320	8915220	based on his high-level belief about this idea should work,
+8915220	8918440	so therefore there has to be bug versus the other way around.
+8918440	8920240	Why don't we start with that question actually? Yeah.
+8920240	8924100	How locally verifiable are things which are good ideas?
+8924100	8927980	Yeah. I think as in the case of the success story for deep learning,
+8927980	8930720	you can think about this as like a decades-long idea that
+8930720	8934680	took a lot of faith to get it to work.
+8934680	8937900	And so this presents a very challenging long horizon
+8937900	8940800	RL problem where every step of the way
+8940800	8943900	you have a committee telling you that this is a bad idea,
+8943900	8945780	and then ultimately you break it through.
+8945780	8950320	And so how do you design RL environments that maybe give
+8950320	8953320	you some feedback earlier?
+8953320	8955260	And I think this is a very tough open question
+8955260	8956640	that I don't have an answer to.
+8956640	8960540	But ultimately to play a very strong Go bot,
+8960540	8962540	you probably did need to discover deep learning.
+8962540	8962780	Yeah.
+8962780	8966900	Right. And so I think that like having
+8966900	8972020	a challenging game that cannot be cheated easily on the outer loop,
+8972020	8974280	could be used as a sort of outer loop signal
+8974280	8977380	for something like discovering the principles of deep learning.
+8977380	8979440	Now, of course, like to make it tractable,
+8979440	8981440	and this is where research taste really matters.
+8981440	8985560	Like you have to come up with ways to initialize your problems so
+8985560	8988540	that you don't solve a sort of very intractable problem.
+8988540	8993900	Like maybe you can leverage LLMs as a sort of a universal grammar in the middle to kind of
+8993900	8999420	give you some sort of local feedback. The fact that LLMs are universal grammar means that they
+8999420	9004300	can kind of move at almost any level of the stack, right? They can think very locally as well as step
+9004300	9010300	back and think like in very broad steps. And I think that's where a lot of the lateral thinking
+9010300	9014140	ability of humans kind of come from. Like how to know if the track that you're pursuing or the
+9014140	9016940	objective that you're pursuing is not right and you should be asking a different question.
+9016940	9024660	The other question is how stackable local improvements are in the attempt to get to a better result on the outer loop.
+9025300	9031180	I've heard rumors that at some AI labs, the thing that has gone wrong is that people will individually pursue good ideas.
+9032100	9034160	But those don't end up stacking well.
+9034280	9040340	And so the training run falls because of some weird interaction between two seemingly good ideas.
+9040480	9043820	And having a single top-down vision of how things should work is very important.
+9043820	9050080	Having worked at different AI labs and also playing around with, I guess, parallel agents
+9050080	9055060	trying different ideas, what is your sense of how parallelizable AI innovation is?
+9055060	9058960	Yeah, great question.
+9058960	9065240	I think the research taste for executing well on the bitter lesson is that you need to know
+9065240	9070880	how much the bitter lesson can buy you and how much is too much to ask for at any given
+9070880	9071880	moment.
+9071880	9077320	fullness of time, compute kind of is the single most important determinant on like how things
+9077320	9084060	work. And it's almost like inevitable that as you scale up energy and compute and parameters,
+9084480	9087880	intelligence will just fall out of that. And that's super beautiful, super profound.
+9088460	9093480	No algorithmic detail really matters beyond that. But in present day, we don't have infinite
+9093480	9099180	compute and parameters and arbitrarily good initialization. So we have to come up with like
+9099180	9104700	heuristics that kind of give us that but these heuristics are probably somewhat redundant so
+9104700	9108620	that's probably why you see this effect where like a lot of these compute multipliers don't
+9108620	9113020	necessarily stack is that like they might have some correlated benefit um and then and then you
+9113020	9117740	know three years down the line when the nvidia gpus have gotten even stronger maybe maybe they
+9117740	9123580	stack even less well right like maybe like at any given point in time the the sort of benefit of any
+9123580	9127900	given compute multiplier is transitory which is what i sort of suspected with the katago paper
+9127900	9131040	There was many algorithmic ideas kind of applied.
+9131520	9139260	And then you can see that with modern Blackwell GPUs and Ada-class GPUs that are much better than the V100-grade GPUs that Paper used,
+9139700	9146000	you can see that some of these algorithmic tricks to speed up convergence just don't matter so much compared to something else.
+9146120	9149260	And I think that's a matter of taste in the present time.
+9149500	9150020	Yeah, interesting.
+9150020	9152300	How about the outer loop?
+9152300	9157220	How verifiable for making AI smarter?
+9157220	9160420	With Go, you do have this outer loop of
+9160420	9163660	win rate against the best open source model out there.
+9163660	9165060	Even there, as you were saying,
+9165060	9167560	there are other outer loops of,
+9167560	9169180	did you discover a new phenomenon?
+9169180	9171420	Which is actually very hard to,
+9171420	9173300	if you didn't know scaling laws were important,
+9173300	9175180	if you're back in, when was Chinchilla
+9175180	9177020	or Kaplan scaling laws released, like 2019?
+9177020	9177400	2018.
+9177400	9178940	Yeah. So if you're back in 2015,
+9178940	9182160	There's not an automated procedure one can easily
+9182160	9185900	imagine of knowing which paper
+9185900	9187400	is the scaling loss paper versus
+9187400	9189220	which is just like another random plot.
+9189220	9193640	And so that even in the go case is hard to verify outer loop.
+9193640	9196500	And the whole idea of an outer loop is to have
+9196500	9201120	like some backstop on improvement.
+9201120	9204320	But let alone for general AGI,
+9204320	9206280	where of course we have a bunch of these benchmarks,
+9206280	9210600	but there's a problem that we know the things we can measure
+9210600	9211980	and we improve on the things we can measure,
+9211980	9214000	but we care about this broader ability
+9214000	9215860	to do economically useful work,
+9215860	9219160	which is at least until you automate everything,
+9219160	9220660	not super easy to measure.
+9222140	9224040	So yeah, there's a question of, okay,
+9224040	9225840	how good is the outer verification loop
+9225840	9229820	for AI self-improvement and does that matter?
+9229820	9230660	Yeah.
+9231700	9233160	I'm gonna give a non-rigorous argument,
+9233160	9234900	but one that I kind of intuitively believe,
+9234900	9238540	which is that DeepMind, the AI research lab,
+9238540	9240800	they started as a sort of focus on games, right?
+9240800	9243260	Like they kind of used games as their outer loop,
+9243260	9245460	and then the researchers learned
+9245460	9247520	from experience of solving games,
+9247520	9249560	and then like now they're working on LMs.
+9249560	9251640	And presumably there was some positive transfer
+9251640	9253460	from their time working on games,
+9253460	9256740	and like Atari and Go and StarCraft,
+9256740	9259200	that like now helps them make good LMs.
+9259200	9261240	Like I assume that there's like positive transfer
+9261240	9262640	in some regard, whether it's coding
+9262640	9267280	general research ability or project management right like all these things kind of like probably
+9267280	9275200	help them do well um and so if that's the case why wouldn't it also be true for automated ai
+9275200	9281360	researchers like they should be able to positively transfer experience tackling quick to verify
+9281360	9286000	uh quick to iterate on environments to something more ambitious and economically useful like
+9286000	9290320	uh you know automating drug discovery or so forth i mean i don't know if it isn't the it hasn't the
+9290320	9296560	issue with historically until Gemini 3 or whatever.
+9296560	9304280	A couple years ago people were saying, look, Google isn't catching up in LLMs because they're
+9304280	9306260	too tied to the old approach.
+9306260	9312440	And yeah, there's gains, but there's also ways in it which actively hinders you.
+9312440	9315040	So it's actually not obvious to me that there's like...
+9315040	9316040	The jury's still out, right?
+9316040	9320460	I think like who knows if the, you know, let's say currently Google is doing quite well,
+9320460	9325300	who knows if the initialization on training on games is ultimately going to hobble their
+9325300	9328620	ability to be the winner in the long term, right?
+9328620	9331160	It's hard to say for sure.
+9331160	9336700	And you know, likewise, who knows if the late seeming late start was really just them kind
+9336700	9340380	of pre-training for longer on how to like scale up TPUs, right?
+9340380	9344700	They invested all their tech tree in like getting TPUs to be good, which seemed not
+9344700	9348200	that useful in the short term, but then in the long term it becomes maybe like a...
+9348200	9351760	So it's even hard for humans to reason about what the optimal research strategy should
+9351760	9355200	be even with the data we have today.
+9355200	9356200	Yeah, yeah.
+9356200	9357200	Cool.
+9357200	9361440	Okay, we should let people know how they can find out more about this project, whether
+9361440	9364540	to fork it themselves, whether to check out your blog because you're doing an excellent
+9364540	9367820	job explaining many of these ideas.
+9367820	9368820	Where do people go next?
+9368820	9369820	Great.
+9369820	9372140	Yeah, so my website is evjang.com.
+9372140	9376260	There's a blog post that kind of links to an interactive version of this tutorial.
+9376260	9381560	And on my GitHub, which the username is just Eric Chang, there's an Autogo repo that people
+9381560	9384400	can fork and reproduce the training results.
+9384400	9387520	And I also highly recommend people check out this blog post, As Rocks May Think, which
+9387520	9394780	we touched on some of the ideas in this conversation, but it's this grander thesis of what happens
+9394780	9398540	when you have thinking as a primitive in...
+9398540	9399540	Computer science.
+9399540	9400540	Exactly.
+9400540	9401540	Right.
+9401540	9405780	on that block list as well yeah and i encourage to the you know the audience to you know think about
+9405780	9411380	the relationship between thinking and go you know via mcts and search and how it relates to lms i
+9411380	9415860	think there's something quite like profound there um and probably under explored just because go
+9415860	9420260	has been relatively under explored compared to you know the boom and lms um it's not to say that i
+9420260	9425700	think we should have trees in our in our lms but um but but there is some very interesting duality
+9425700	9430980	between them and you can actually do a lot of research on go um mcts and reasoning with you
+9430980	9435700	know very small budgets so that's very exciting cool awesome eric thanks for doing this it's an
+9435700	9436900	honor to be on the podcast

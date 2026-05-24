@@ -1,0 +1,2393 @@
+Today I'm here with Eric Zhang, who was most recently vice president of AI at 1x Technologies,
+before that senior research scientist at what is now Google DeepMind Robotics.
+And you've been on sabbatical for the last few months. One of the things you've been doing
+is rebuilding and improving and hacking on AlphaGo. And so today what we're going to do is
+you're going to explain building AlphaGo from scratch and what it tells us about the future
+of AI research and development. But before we get to that, why is AlphaGo interesting?
+Why is this the project you decided to do on sabbatical rather than just hanging out at the beach?
+Sure, yeah. I like making things.
+And AlphaGo and Go AI is one of those things that really got me into the field.
+When I saw the kind of early breakthroughs on AlphaGo in 2014, 2015, 2016, and so forth,
+it was just profound to see how smart AI systems could become
+and the kind of computational complexity class that they could tackle with deep learning.
+This is a problem that has long been understood to be kind of intractable for a search, and yet it was solved through deep learning.
+And so that was quite mysterious to me, and I've always wanted to understand that phenomenon a little bit better.
+My training is often in deep neural nets for robotics, where the decisions made by the neural networks are a bit more intuitive.
+go is a sort of problem where the the decisions are actually the result of a very very deep search
+and it's always been very mysterious to me how like a 10-layer network can sort of amortize the
+simulation of something so so uh so deep in the in the game tree yeah interesting so if you plot out
+how much compute it took to build various iterations of strong go bots over the years
+you can see that in 2020 there was a open source project called katago by david wu from jane street
+who basically achieved a 40x reduction in compute needed to train a really strong Go bot, Tableraza.
+I'm not certain if it's stronger than AlphaGo Zero or Alpha Zero or Mew Zero,
+but it's very, very strong.
+And this is what most Go practitioners today train against when they're playing in AI.
+And thanks to LLM coding, what took a whole team of research scientists at DeepMind
+and millions of dollars of research and compute can now be done for a few thousand dollars of rented compute.
+Okay, I guess we should first discuss how Go works.
+Great.
+So yeah, how does the game work?
+So the game of Go is a very simple one that can be implemented quickly and easily in a computer.
+The objective of the game is basically to put down black and white stones
+and try to occupy as much territory in the game as possible.
+So I might start by putting down a black stone. Black always goes first.
+And so the way you capture an opponent's stones is that for every intersection,
+if you can surround all four of its neighbors with your stones,
+then um then this one is sort of cut off from oxygen if you will and then it uh it is it is a
+dead stone so so then now i control these four stones as well as this empty intersection here
+so there's like slight variations between chinese japanese and what is called trump taylor rules
+trump taylor rules are designed to be completely unambiguous for go so this is what all go ais
+train against and resolve against so in typical go like when the humans play you're actually not
+allowed to put this white stone down here it would be instant suicide in trump taylor it's actually
+fine you put it down and then it immediately resolves to death so the outcome is sort of
+the same let's go ahead and start over and play play a few stones and then i'll explain some more
+so i'll just start there all right i'm like basically playing randomly here but i'm trying
+to get around your stones and see if i can sounds good by them
+so this move basically exposes one empty neighbor for your white stone and it's very akin to
+a check in chess where if you don't respond immediately by putting one here then i can
+immediately capture this i see okay because it is it is sort of the diagonals that determine
+whether it rounded the cross section not the daggers so so this one is surrounded on three
+sides yeah and so um you're at threat of losing that stone if you don't play one immediately there
+now you can see that i'm starting to pressure you because by putting a stone
+uh here now you are forced to um put one here otherwise you would have this two block yes
+to yourself and then if you think think through like what happens if you were to respond here
+you can probably search into the future and deduce what I'll do in response once you do that.
+You have a lot of confidence in my abilities, but I'm guessing you'd put the black here.
+That's right. And then I would capture all three of these stones.
+So I should just assume that this is gone, this little block is gone.
+Yes. So in Go, it's actually okay to let an opponent capture some stones if, for example,
+it allows you to position to capture more stones in somewhere else on the board. And this is what
+makes Go a very beautiful game is that you can kind of lose the battle but win the war.
+And as the board size increases, the complexity of these kind of like micro versus macro dynamics gets more interesting.
+Presumably you'd put one here.
+And so now I would capture this entire group and this would be mine.
+Okay, there's one more case that I want to demonstrate, which actually I had a bug in my code recently, which is the following situation.
+So let's consider a formation like this.
+And then we have other pieces on the board in play or whatever.
+And so let's talk a little bit about how the game ends.
+In this territory, who controls these areas?
+Is it white or is it black?
+White.
+It's actually black because I have actually surrounded this whole area.
+Yeah.
+And it's very...
+Assuming I have other black stones here,
+it's actually very hard for you to break this out of the control of these stones.
+So when the final score is tallied, would these ones also count as being in...
+Yeah, great question.
+So this is where different rule sets have different ways of scoring.
+And so we should talk a little bit about how you resolve scores between humans
+and how you resolve scores between computer code.
+Because there's actually some ambiguity in how humans evaluate this.
+So most humans would look at this board configuration
+and conclude that black has kind of totally surrounded white,
+and so white has no chance of life.
+We could play out more here, but then at the end, I would capture everything.
+However, if you have a way of breaking this formation
+and connecting Y to something outside of it,
+then it can flip, right?
+And so this is where it's, you know,
+a little bit hard for a computer to decide
+these kind of things, right?
+So how do humans do it, right?
+Like, it's worth thinking a little bit
+about how humans resolve this
+because this will actually map later
+to how we think about the deep neural network.
+Humans basically say,
+I think the game is done.
+And then you have to also say,
+I think the game is done.
+And then we'll say, like,
+I think these are my stones.
+And then you have to agree.
+If you don't agree, then we keep playing.
+Yeah.
+So essentially, once two humans, their so-called value function, agree on a consensus, then
+the Chinese rules result that.
+Yeah, interesting.
+So in Trump-Taylor scoring, it's perfectly unambiguous, so it can be decided algorithmically
+by a computer.
+So if let's say you have this at the end game, the way you score this is that you first count
+how many stones you control, and that's unambiguous.
+Then you count how many empty intersections that are not touched by your opponent's stones.
+So these intersections would not count for either player because all of these intersections
+are connected to both white stones and black stones.
+If this were like this, then white would get three points.
+Now this is a little odd because a human would know that white is actually losing these points.
+But Trump-Taylor's scoring would consider white to have all of these points as well
+as these points.
+Got it, okay.
+So that is a very big difference
+in how Computer Go scores things
+and how humans score things.
+How does the game end?
+The game ends when either a player chooses to resign
+or both players pass consecutively.
+Cool. Yep.
+So that's the rules.
+Nice.
+All right, now help me correct this with AI.
+Great, okay.
+Let's understand how AlphaGo actually works
+and how somebody in the audience
+might be able to implement it.
+Great, yeah.
+Let's start with kind of an intuition
+about the underlying search process used to make moves.
+And we'll layer on ideas from deep learning
+to make it much more efficient and attractable.
+So Go is a game where there's just two players.
+We're gonna draw a person here,
+and we're gonna draw an AI here.
+And let's say this person is playing black,
+so they go first.
+So we're gonna draw.
+They go here.
+And then now the AI is going to make a move based on what it sees here.
+So there's a question of like how you encode these inputs into the AI.
+Maybe you could use ones and zeros, but you want to represent, you know, black, white and empty.
+So you would need at least three different values here, right?
+So maybe you can use zero ones and twos or something.
+So the AI might see something like, you know, zero, zero, zero, zero, one.
+Great.
+So this is the input to the AI on its turn.
+So the AI can choose, let's just pick three possible random moves that can go and I just
+drew these at random.
+And so which move is best here?
+Well, we don't know until the game ends.
+Go does not have any kind of local reward of which move here is good.
+And this is what makes Go a very difficult game is that you don't actually know who won
+until you really get to the end of the game.
+So how deep is this tree, right?
+Well, in a 19 by 19 Go board, there are roughly to the order of 361 moves on any given move.
+And of course, as it fills up, you have less moves.
+And the number of steps in the game can be somewhere from 250 to 300 moves.
+And maybe experts might decide to end the game well before that.
+But under Trump-Taylor scoring, you actually have to play things all the way to the end.
+could be like 300 moves or something right so like 300 um like depth of the tree yeah so if you keep
+on expanding possible moves here so in in this move the ai is going and then you know here the
+human would go and then you know there's there's some and so forth you can find that like essentially
+what you end up with is an enormous explosion in the possible game outcomes originating from
+just this one state so this is something to the order of like you know 361 to 300 power of 300
+which is far more than the number of atoms in the universe right like it's it's just uh it's just
+and of course actually there are redundancies and symmetries so it's not actually 300 but but that's
+sort of the if you were to do a naive tree where there were no merging of children then actually
+you end up with a tree about this big what do you mean by merging of children right let me uh use
+this board here so if we start here and then you play here and then um i play here and then you
+play here that is equivalent to i start here you play here i play here yeah and then you play here
+right yeah so so both of them arrived at the same spot but through different paths so this child
+node can be thought about as a shared ancestor yeah and i guess it's not 360 it starts at 361
+but it decreases by one each time and the branching factor decreases by one each time yes yes but in
+any case this is a very very very large tree and this is also why you know computer scientists for
+many years thought that go was not a tractable problem this century because the amount of
+compute you would need to exhaustively search every possible possibility is just too large
+if you could go is actually deterministic game so on any given state you can actually compute
+what the best possible strategy you can make is in order to win the game.
+You can search all the possible futures where you win
+and then just make sure you always stay in that set of futures.
+So AlphaGo's kind of core conceptual breakthrough was using neural nets
+to make this search problem tractable.
+So before we get into, you know, how neural networks are involved,
+let's talk a little bit about how we can, you know, assuming we had a powerful enough computer
+search this tree to find the best move.
+So in the beginning, you're not going to build out the whole tree
+because storing that tree would be very expensive.
+Instead, you might do something like interactively figure out
+which leaves of this tree are worthy of exploring
+and expanding into the future to see what else is there.
+So there are some early algorithms in bandit literature
+like UCB1, which is not exactly appropriate
+for a you know sequential game like go but very much inspired the action selection algorithm used
+in in alpha go so ucb1 looks like on every move we're going to take the best action or you know
+the arg max over a that maximizes um you know the q of a and i'll explain what q of a is in a moment
+plus some sort of exploration bonus.
+So on every node, we're going to track a few quantities.
+So let's consider each of these a node.
+This is the root node, where you're making decisions from.
+And these are the children of the root node.
+And we're going to say each node is basically a data structure
+that is, it stores a visit count of this node, this child node.
+Is how often the parent visited this node.
+Yes, and we'll call this an action.
+So one thing that is easy to trip on is like,
+if you come from robotics or other kinds of reinforcement learning,
+where are the actions, right?
+I'm only talking about nodes.
+Nodes here represent states.
+And because this is a perfectly deterministic game
+with no randomness, you can actually just infer the action based on the child.
+So if I go here, that implies an action.
+And this is the state that we resolve.
+So the LLMs, if you ask to vibe code a MCTS implementation,
+it'll most likely design the right data structure here.
+But it's sort of a chef's choice.
+You can actually rewrite the tree structure however you like.
+This was what Claude 4.6 wrote for me when I asked it,
+and it was a very reasonable choice.
+So then Q represents the mean action value of this action.
+I'll use a subscript a to denote that this corresponds to
+taking a specific action to get here from the root node.
+So if we have root,
+basically taking a gets us to this node here.
+Then we're going to also store
+the probability of taking this action.
+Again, from the parent.
+From the parent, yes.
+What are the odds that we sample this one?
+This will become relevant later.
+We've talked about a deterministic tree for now,
+so I'll bring probabilities into this later.
+Then finally, we have a dictionary of children,
+which is just more of these notes in
+a classic linked list style reference tree.
+So, this is the basic data structure to implement a tree.
+And in AlphaGo, they use a slightly different action
+selection criteria called PUCKED.
+And it's short for predicted upper confidence with trees.
+And this is basically when you select which child to take,
+you do argmax A of Q of S A.
+So the equation and forms are actually pretty similar.
+These are both scoring criteria, right?
+Like you want to argmax this quantity
+and you want to argmax this quantity
+to determine which action to take.
+So let's break down the intuition
+of like how you select actions here.
+This is the mean action value,
+so how good is a given child on average.
+If you actually knew the whole tree,
+then this is all you need to select the best action.
+You don't really need to do more than that.
+But if you're interactively building this tree as
+you're figuring out what the Q values should be,
+then what you have to do is occasionally try some other actions
+as a sort of explore versus exploit trade-off.
+So in both UCB and Pucked,
+there is this term here that basically rewards taking actions that you haven't taken before
+so as we mentioned before each node stores the visit count of taking that specific action right
+so everything is initialized to zero and so for a given action let's just say like call it and like
+action a um initially it's zero and and so as n is increasing if if let's say we've already made 10
+um 10 action selections from that root node but we haven't picked a yet then this term actually
+starts to become quite large for a yeah right and conversely if we have chosen a 10 times out of 10
+then now this term is quite small it diminishes very quickly and the same thing is actually true
+here just make sure i'm understanding it maybe i can uh put it in my own words let's just focus
+on UCB, what we're saying here, you can think of it conceptually as two different things,
+the queue and then this exploration term. Let's just be clear about what queue is. Queue is
+basically saying, hey, once we do these rollouts, so you're actually running all these simulations,
+you go down the tree and then you figure out, okay, if I end up at the terminal value of this
+tree, do I win this game or not? And then you do this, you average whether I win this game or not
+across all the you know the leafs of this tree from starting from this node that average you
+put in q correct and so you're saying the q is basically representing will i win this game or not
+uh what is the probability i'll win this game starting in this node that's your sort of um
+that is your sort of exploit that is like saying i've run these simulations i think this is a good
+move or not and then this other term is saying um have i explored this branch enough yet relative to
+the other actions I could be exploring, or I have already explored.
+If I haven't explored this branch yet, maybe I think it has a low score, but I just haven't
+explored that many leaves down this node in this tree. So I should maybe try this, even though the
+queue, this sort of exploit is telling me that this is not that valuable. And because ln of n
+grows slower than n uh basically as over time you will move from the arg max being dominated
+by this exploration term which is the second term here to the arg max being dominated by the
+q term which is like okay i've done enough simulations i'm quite confident that like
+this is the branch to go down yes that's right so um the motivation for ucb was to come up with an
+algorithm where if you don't know the payoff of the arms uh the different actions you can select
+to begin with this uh strategy basically with given some exploration term here bounds your
+regret in terms of how wrong you can possibly be yeah um i don't know the proof i don't also know
+if this one is proved to have a logarithmically or or like uh you know square root bounded regret or
+anything but i think the algorithm was just derived to look something like this and you can
+tell that these terms are they grow a little bit differently and this is actually just to account
+for the fact that go has many more actions in every given move compared to your standard banded
+problem so one small clarification to make is that you talked a little about simulations on
+probabilities and forth we should remember that go fundamentally is a deterministic game so the
+notion of like where does the notion of probability come from here right um if you had a very powerful
+computer there is no probabilities you just you can just compute the true average of what the
+mean action value is so where does the probability come in well it turns out that um uh as in you
+know computer go before alpha go we've always done some sort of monte carlo method where we have some
+we we take the expected q value averaged over a randomly selected tree and that randomly selected
+tree is where probabilities come in so the interpretation of q is what is the expected
+action value under the random distribution induced by some random search process.
+Makes sense.
+And so where does the random search process come in? That's where p of action comes in.
+Yeah.
+So if we assume a very naive algorithm where you have a uniform probability of taking any
+valid action, then this would just be one over the number of valid moves in this setup. And you would
+you would be kind of taking this average over this very diffuse tree.
+And this is a valid integral you can take, but it's very slow,
+because you're gonna consider a lot of trees that have very low value.
+And it's essentially almost like a important sampling problem,
+where you want to, there's only a few actions and
+sort of paths that can contribute high value, and
+almost everything else is low value.
+So that's sort of a tricky problem here.
+Okay. So this is the action selection criteria for how you decide which moves to move down.
+Now, as you move down in tree search, you will eventually run into a node where it's
+quite clear you've won or lost, right? At the very, very end of the game when there
+are no valid moves to play left under Trump-Taylor scoring, you can decide whether you won or
+lost right so you either win or you lost and so this is basically um you know the the final return
+of the whole game right um and so the the question here is like we can assign a um a value u to a
+terminal leaf node of the tree but how do we assign the values for nodes prior to that the parents
+and it turns out um you know what you simply do is you just take the um your mean action value
+is essentially your average so let's suppose these were leaf nodes um sorry these were all
+leaf nodes the the mean action value of this node you know this action here is just the average of
+whether you won or lost at the leaf nodes and uh correspondingly you can kind of walk up the chain
+and say like well the mean action value of this node let's call this like qb and this is action b
+is just the average of a weighted average of these ones here yeah right and and the weighted average
+is um it could be dependent on if you have a different sampling distribution or not but that
+the basic intuition is that you want to resolve the game where you have a deterministic win or
+lose and then you can kind of go backwards uh this is called the backup step and assign values to
+these uh these these these nodes or actions um corresponding to the averaged over over the final
+terminal okay so um if you were to do this without neural networks it would still be intractable
+um you would you would have trouble finding you know which um actions to sample a lot of the
+actions would contribute very low value especially if you're like you know trying to fight your way
+out of a losing position and only a few actions give you high value so the search in practice is
+is still very, very expensive.
+But the idea is that if you can, because Go follows a tree
+structure, you can actually inform
+a very good estimate of the value of this node based
+on the values of downstream, assuming they're all correct
+and assuming you've searched deep enough.
+Your explanation earlier about the sorts of states
+where it's obvious to a human who's going to win,
+but it's not obvious to, or like you deterministically
+still had to play it out, actually
+of the intuition of why the value function both is trainable and two why it's necessary in order
+to actually be able to learn this game effectively and maybe it's worth defining value in the first
+place but sounds good yeah yeah so we talked about uh you know this u value being you know your final
+resolution of whether you want or loss and this is the terminal leaf node condition um now humans
+don't play all the way to the sort of edges of the the tree the leaves of the tree right they
+They kind of stop some dozens of moves before, maybe even 100 moves before in sort of high
+level play.
+So how do they know?
+You can think about humans as implicitly having a neural network called a value function that
+basically takes in a board state and then it kind of evaluates key win.
+And so the human glances at the board and they know like, I'm probably going to lose.
+And they're essentially running a neural network that looks at a board and implicitly they
+are amortizing a huge number of possible game playouts and taking that average and then
+deciding whether the board is winnable or not and then whether they should concede or
+you know keep playing or not.
+And this is remarkable.
+If you think about like the beauty of something like this, it's like a neural network in a
+human can somehow do all of this simulation at a glance and then just know like within a few
+seconds without actually playing every single game logically based on just kind of like crystallized
+knowledge and experience that like they can do this and so this gives us a hint that like in
+games like go there are ways to basically radically speed up the search process and this is one of the
+fundamental intuitions behind why alpha go works is that you can train a value function to look at
+board and quickly resolve the game without playing out all of these trees into the you know into a
+very deep search depth yep makes sense i will say for the audience um i sort of found uh
+for previous episodes when i was prepping and it seemed somewhat relevant to understand how
+alpha go works i would find it very very confusing and but it's the kind of thing
+where once you understand the problem in this way and then you'll build the next few pieces
+it is actually much more understandable and it will make a lot of sense and it's okay to be
+confused right now uh but it's it's probably simpler to understand by the end of this lecture
+than you anticipate so i'll just make that note for the audience uh yeah the important intuition
+at a high level just to you know step back about where we're going with all this is that um
+classically for games like go you could build a tree but we don't have computers powerful enough
+for that yeah and um estimating the value of every action that you could possibly take is also hard
+because you don't know until the end of the game you could take averages by playing them to the end
+but that's also hard because you don't know which actions to take to sample these averages so
+conceptually there's kind of two problems there's the breadth of the tree and then there's the depth
+of the tree and alpha go gives us a way to basically uh shrink both of those to be very
+attractive yeah that's that's essentially the kind of core idea behind it okay so we uh we take this
+idea that like you know humans can glance at a board and instantly predict whether we win and
+maybe that gives us the opportunity to really truncate the how deep we search yeah and then
+you know we also know that humans can look at a board and um and uh decide you know
+um what what boards you know like intuitively at a glance what moves might be good on a
+go board right so so these are kind of two things that we can use deep neural networks for to
+accelerate this search process um let's go back before we talk about neural nets let's just go
+back to how this play out works so we've only talked about making one move right so so the ai
+looks at this encoded go board it has a tree it searches for you know deeply into the tree to find
+out which of its actions might be the best and then it takes that action and then now you know
+it goes back to the human so maybe now the human sees a go board that looks like you know like this
+and um and then they um they make their move so maybe they put um they put their stone here
+and then now we um we go back to the ai which now looks at a new encoded board
+So I've used two to denote the AIs playing as white and one to denote the human playing
+as black and zero as empty.
+And then now on the AI's turn, it does the MCTS tree search all over again from scratch.
+So it throws away this old tree that it searched last round and now there's a new root node
+and it begins to search a new.
+And then so on and so forth.
+mcts is basically a you can think about it like a search algorithm that is um deciding what moves
+to play best aided by neural networks um and and it's it's done on every every move okay great so
+let's talk about the neural network part of this and while you're racing another sort of thing
+that was important for me to understand was this mcts data structure with nodes and children's of
+of nodes and whatever. This is done per move and reinstantiated once a move is made. So
+a human makes a move, then the AI looks at this and is trying to basically run a bunch
+of simulations to figure out, okay, what move should I make next? And those simulations
+just... A simulation is basically like exploring one more node in this MCTS tree. And at the
+end, once all this, you know, you run a thousand simulations, that informs then this, I guess
+as you will explain, this probability of what move to make next.
+That's what you store.
+You sort of choose the best move given those probabilities.
+You discard all of that.
+Then the next player makes a move and you restart this process at the beginning of every
+move.
+Correct.
+One small addendum.
+You don't discard all of that.
+You keep one thing behind that we'll use later.
+Yeah.
+Just like I did for Reiner,
+I wanted to make flashcards for this episode
+so that people could retain these concepts.
+And ideally, an LLM could generate some candidates
+for me to then refine.
+But to actually get high quality suggestions,
+I needed to design a whole pipeline
+where the AI could take and ingest screenshots
+of the blackboard and the right timestamps,
+and then make SVG diagrams in case visuals were helpful,
+and then run their writing and drawing through a critic,
+and then revise the card in response to this feedback.
+It's very hard to accomplish this
+just by sacking LLM calls.
+This sort of step-by-step recipe works much better
+if you have a durable agent that's been engaging
+with the task across all the previous stages.
+So I use the cursor SDK to spin up an agent for each card.
+The cursor hardness saved me a bunch of work
+in designing some custom context scaffold
+or figuring out how to design tool calls
+for taking screenshots or making animations.
+These agents all run in the cloud,
+so I don't have to worry about leaving my laptop open.
+I just get an email when I have candidates to review.
+You can check out my cards at flashcards.dwarcash.com.
+You can start building with the agent's SDK
+at cursor.com slash dwarcash.
+Okay, so now we have a basic intuition
+of how moves are made with search.
+We're gonna talk about how neural networks
+can speed this up by providing an analog
+to like the human intuition.
+So there's two networks.
+There is the value network,
+which takes in a state and it predicts,
+Am I going to win or lose?
+It's a binary classification problem.
+Then we're going to have a policy network, which induces a distribution
+over good actions to take.
+So, um, I'm going to draw a one-dimensional flattened move distribution, but this
+is really like, you know, a, a square kind of grid, right?
+So, um, so maybe like it thinks actions are like, these are the kind of probability
+distribution over good actions.
+And both of these are categorical classification problems, right?
+So you can train this like any classifier with deep learning,
+cross-entropy, loss, that kind of stuff.
+So the specific architecture does not actually matter too much.
+I tried a few different architectures, Transformers work, ResNet's work.
+For small data regimes, my experience is that ResNet still kind of outperform Transformers
+and kind of give you more bang for the buck at lower budgets.
+But this may not be true.
+Why is that?
+They provide the inductive bias of local convolutions.
+And generally, transformers start to outperform residual convolutional networks when you want more global context.
+I see.
+So one interesting finding from the Carago paper was that they found it actually quite useful to pool together global features together
+and aggregate global features throughout the network to kind of give the network a global sense of how to connect value from one side of the board to another side of the board.
+What does it mean to aggregate global features?
+Yeah. So if you have a very large 19 by 19 Go board,
+and you've got some battles going on here,
+and you've got some battles going on here.
+When you pass this through a convolutional neural network,
+the receptive fields of the convolutional network are going to be
+good at computing local things and making that invariant.
+But they won't be able to
+connect these two features easily, right?
+They need to sort of be pooled together
+and attend to each other somehow.
+So the argument about why transformers
+are good for computer vision tasks
+like with vision transformers and so forth
+is that because they have a sort of global attention
+across the whole thing,
+they can more easily draw these connections.
+But you do need more data there
+so that you can kind of learn through data
+the sort of invariant local features.
+Got it.
+I've tried very hard to make transformers work for this problem because I was kind of
+curious if transformers would present some sort of breakthrough in Go and just remove
+a lot of those tricks.
+But to try as I might, I actually haven't figured out a way to make transformers better
+than Resonance for now.
+So one more tangential question.
+It makes sense why transformers with their like global pooling of information would be
+better if you need to consider information that is not just spatially...
+or yeah, CNNs give you a sort of bias that the things that are next to you are especially irrelevant.
+And then they're sort of aggregated up.
+Yeah, exactly.
+Yes.
+Okay, so for games where it isn't that relevant, what is happening locally,
+you just kind of have to consider the whole thing.
+You're saying Transformers would work better.
+How about games where, so we're talking about the spatial dimension.
+How about the temporal dimension where right now we're only considering the previous move
+because it is a deterministic full information game where um but what if it was something like
+poker or diplomacy where really a bluff they made a while back is sort of relevant to understanding
+now and isolating to decide to make your next movements you need to consider all those previous
+states would that then change the consideration of what inductive bias is most relevant to which
+architecture is most relevant right great question so go is a perfect information game yeah and in
+perfect information games there does exist a nash equilibrium strategy for which you can do no worse
+than any other strategy so if you know that your opponent has a particular bias like they they love
+to play aggressively you can actually in principle counter that specific strategy better than a
+national equilibrium policy but to counter any given strategy there does exist a single national
+equilibrium that can be decided solely using the current state so that that is a design choice that
+most go agents alpha go chose to do which in hindsight turned out to work very well because
+the uh nash equilibrium seems to be superhuman like like no human strategy seems to be able to
+beat it now there are variations of this where you would actually need to consider temporal history
+so and this is a very exciting research area that i would encourage people to kind of fork my repo
+and try these things out which is um if you were to play let's say 2v2 go then you actually need
+to model your partner's uh behavior and you like you may not have information on how they play
+so you need to aggregate some information on like how they play so that you can respond accordingly
+yeah right like these are uh situations where it's no longer a perfect information game yeah and then
+in those cases in games of imperfect information or partial observability then you do need some
+context to build a model yeah and and i think that's a place where things get very very exciting
+in terms of like self-play or you know diplomacy style yeah interesting okay so returning back to
+the neural network the architecture again is not super important you can get it to work with
+transformers you can get it to work with resnets i found that for low budget experiments uh resonance
+work a little better um you can also use kind of a carpathy style auto research hyper parameter
+tuning to make make your architecture pretty good and so so you don't have to worry too much about
+that you just need to sort of set up the problem so that you have a sort of target optimization
+yeah okay so we're going to pick just a somewhat arbitrary architecture that worked for for you
+know what i did but again this part is not super important um you have your encoded board state and
+uh we're gonna just choose to let's say do three uh three like you know similar to an rgb we're
+gonna have three kind of channels uh one channel to include black one channel to include white
+and then um and then uh one channel maybe to encode like um uh empties or um maybe like a
+masked region if you want to train on multiple board sizes i'm actually not going to talk about
+multiple board sizes for now that's a little bit too complicated so we'll just say like you
+know we've got this two or three channel uh rgb like image and then we go into a you know a resnet
+And then we have two branching heads.
+One head predicts the value function, and this is like a single logit.
+So this is like R1.
+And then we have the policy, which is R361.
+So this is the architecture.
+And we're going to basically train this to predict the outcomes of games given the board
+state and we're also going to train this to predict what are good moves.
+So the OG AlphaGo paper or called AlphaGo Lee initialized this network with a supervised
+learning data set of expert human play.
+Later they removed this restriction by having the model teach itself how to play well.
+But I find it actually from a matter of like implementation for your audience, super, super
+nice to always kind of initialize your your experiments to something that's easy and then
+like you know get the problem working before you know trying to bite off the whole thing and learn
+a tabular resume you generally want to kind of initialize just as in deep learning initialization
+is everything right um you always want to initialize your research project to something
+as close to success as possible especially if you're you know doing something new that you
+haven't done before like always pick something that works and then get it to do something better
+rather than start from something that doesn't work at all and then you know um try to make it work so
+um under that philosophy it's a great idea to start from something that like you know has a
+good initialization so we're going to take human expert plays um and train this model to predict
+um you know good actions right so we're going to take all of the winning games all the moves in
+which a human one and um sorry an expert one and then predict those actions and then uh regardless
+of board state like you know whether you want or loss you're going to predict the outcome yeah so
+you might be wondering like okay well some of the early boards you know where basically only one
+stone has been put down how could you possibly know whether who the winner of this game is right
+well if you have uh you know hundreds of thousands of games then in on average you'll probably see
+that boards that start like this have a sort of half of the games that branch off from this will
+win and half of the games that branch off of this will lose so that'll actually be fine when you
+train this model to predict those the logit will sort of converge to uh you know 0.5 and and so so
+for these for these things it's sort of expected that once you train the model a starting board
+state will look like 0.5 and then as you progress towards the end of the game it'll actually look
+something like you know if this is 0.5 the the win probability will sort of either go like this
+or it'll it'll go like this right and um and this is sort of your move number yeah
+Yeah.
+And so as you get hundreds of steps into the game,
+it becomes much more clear who's more likely to win
+or who's more likely to lose under your expert data
+distribution.
+I didn't understand the significance of why
+this way of thinking about value is especially
+relevant to the expert data.
+It is not relevant to the expert data.
+It's true for any data that you train it on.
+Yeah, so if you were to learn a tabular rasa,
+you would also expect this to fall out.
+So if you just do this, like, so imagine
+vibe coding alpha go and you um you you gather some expert data sets from like how to go online
+um or you you know you have a data set of human players and you train this model actually it turns
+out this model is already a pretty good go player it'll most likely beat most human players right so
+so like if you just take this policy recommendation and take the arg max over you know it's uh
+if this is the you know probabilities if you take the arg max and you just take this action as your
+go play it'll be a very very fast go player that doesn't think in terms of like reasoning steps
+it just kind of shoots from the hip and it'll be a very strong go player which is already quite
+miraculous if you think about like you know 10 neural network layers maybe under like
+3 million parameters can already do something that impressive yeah um and so you can start this way
+and it's important when implementing this to kind of just verify that this is probably true it's
+It's good to verify that your Go rules are implemented correctly,
+that you can run these simulations relatively quickly.
+And just as almost like a checkpoint,
+that you want to make sure that you can actually
+do this basic step before you try to layer on more complex things like search.
+Yeah.
+But yeah, we can do a lot better than taking the raw neural network and playing the moves.
+And this is how we can apply it to Monte Carlo tree search.
+So let's apply the neural network to improve Monte Carlo tree search.
+So we start with our root node.
+And we now have a four step iterative process to do MCTS.
+So this tripped me up when I was first reading the paper and
+trying to understand it.
+But essentially what we're going to do is we're going to choose a number
+simulations so like you know num simulations and this number varies this can be you know somewhere
+between 200 to 2048 i believe in um in the alpha go lee match they use tens of thousands of
+simulations per move because they really wanted to boost the strength of the model as much as possible
+yeah um but in training you don't actually need too many and katago i think uses something on this
+order as well do you know if they used if you watch a documentary they had a laptop out during
+the game yeah they didn't use a laptop itself it was like on some it was on some tpu pod i think
+yeah um but now honestly kind of unfair well uh like lee is not using like one e22 flops to do a
+move you know fair enough um interestingly enough modern go bots don't need that much compute at
+test time and what we'll actually find out as we talk about how the mcts policy improvement works
+is that over time the raw network actually takes all of the burden of that big tpu pod and just
+push pushes it into the network and and you can do auction all of that work with one you know
+neural network bypass um but but the tpu pod will always add the extra oomph on top and so that's
+what they wanted for the match so so we're going to pick this kind of like num simulations thing
+and for every simulation we're going to basically do several things simultaneously we're going to
+to see which moves are the best in the current tree.
+We're going to add extra leaves to the tree
+if we get to a point where we need to add a leaf,
+and we're gonna update the action values for the tree.
+So that's what every simulation involves,
+these kind of like four-step process.
+So the four-step process is basically selection,
+expansion,
+evaluation,
+and backup.
+So at the beginning of our Monte Carlo tree search,
+our tree is very basic.
+It only has the root node or
+our current board that our AI wants to play out.
+So we're going to basically select the best action for this.
+So when this root node is created,
+we also know that we can evaluate this under
+our neural network and get the quantities,
+V Theta as well as our probability over actions.
+And I'm going to say root.
+So for all of the actions here, we can create a bunch of children, right?
+So this one has, well, in this case, I'm drawing a three by three board with one board missing.
+So basically, there are eight possible children associated with this root node.
+like.
+And each of these has an associated probability of taking that action, right?
+So there's P8, P1, P2, et cetera.
+Okay, so at the beginning of our Monte Carlo tree search, we have our root node and we
+can initialize it with some children, right?
+we know the policy network evaluated on the root node gives us on a three by three board
+with one existing stone placed, eight possible children that this AI could take.
+So with each of the children, their policy network also gives us the probability of selecting
+that child.
+So the first step is to do the selection of the tree.
+And again, this is a very shallow tree.
+All we have so far is a tree of depth one, essentially.
+So our first move is to select by maximizing or argmaxing the Pucked criteria, which is
+basically QSA plus C Pucked times P of A divided by N over 1 plus NA.
+So for each of these, we're going to, you know, nA is zero for all the actions initially.
+n is zero.
+And so we're going to basically just, you know, pick according to this.
+Initially, what is going to be the, you know, chosen action here is most likely going to
+be biased towards, you know, the highest likelihood action here, right?
+Because these are sort of uniform for every bound.
+So let's suppose P1 was the highest probability node.
+So you selected this one here.
+Now you got to this node and you realize that it's not a leaf node, right?
+There are more, it's not a terminal game, so you cannot resolve the final resolution.
+So the next step that you do is expansion.
+So you will then run this node, this board state through the policy network.
+Note that this is the AI's move, right?
+Like AI is making this move.
+And so when we expand this tree, we're now thinking about what the human might do or
+any opponent might do.
+So this is like your opponent.
+The tree expansion process actually is completely...
+So when we evaluate the node here, we're going to now evaluate the node from the perspective
+of this player.
+So then this one has possible actions that we could take, and we expand basically the
+leaf nodes here.
+So for each of these nodes that we could arrive at, we're going to now check how good those
+nodes are.
+So maybe from here, like the human could play here, the human could play here, or the human
+could play here.
+And we're going to store essentially the v theta for each of these things.
+So v theta of node 1, or node 1 prime, v theta node 1 prime.
+And so we're basically using our neural network
+to make an intuitive guess of how good is this board
+from the perspective of this player.
+And fortunately, because it's a zero-sum game,
+it's easy to deduce that the value for this player
+at this step is just 1 minus the value from this perspective.
+So it's easy to flip the search process
+depending on which player you're at.
+And so this is the expansion step.
+You've taken a non-leaf node and expanded it
+and evaluated the value.
+And this is essentially a quick guess as to,
+like, if I were to play to the end, am I going to win or not?
+So you can almost think about the V theta as a shortcut for
+searching to the end of the tree for any given simulation.
+And then, this is essentially the evaluation step.
+We're evaluating the quality of each of these boards.
+In original AlphaGo Lee, they actually did something kind of interesting,
+which is that they took this value and
+they averaged it with the value of a real Go play out.
+So they actually played a real game from here all the way to the end.
+So I'm just going to draw this squiggly line to indicate some path.
+And they kind of play this all the way to Trump-Taylor resolution of a full board.
+And so this is like a 0 or 1, right?
+And so they took this value and they just averaged it with this one here.
+So the formula they did was like alpha times v theta of some node plus sort of like 1 minus alpha of a true randomly sampled playout.
+And you might be wondering, okay, well, how do they play this out, right?
+It would be very, very costly to do another search on this playout, almost like a tree within a tree.
+So they don't do this.
+Instead, they just take the policy network and play it against itself.
+So they just take this as both players, and they just play it all the way to the end.
+And this is something that helps ground the estimates here in reality,
+because you can get a single sample estimate of whether you win or not.
+You can think about in the endgame, where the board is almost resolved,
+that this one actually becomes quite useful,
+because the play according to the policy will most likely decide a pretty reasonable guess of the game.
+and so you're not facing a problem where this one kind of becomes untethered from reality.
+It turns out this is totally unnecessary.
+So in all subsequent papers after AlphaGo Lee, they just got rid of this.
+And so in my implementation, I also did the same,
+and it speeds things up a lot because you don't have to roll these games out on every single simulation.
+Okay, so again, just to reinforce my own understanding and just to re-explain it.
+For the items, by the way, in case it's not obvious,
+the P there in the select, that is the probability coming from the network.
+in this case correct the policy network here yeah okay so fundamentally a simulation just
+think of it as like rolling out one more node in the search process um almost so a simulation is
+easy to think about when the whole tree already exists right you just walk down the tree um
+using the puck selection criteria and you you uh and then and then you keep going yeah now uh
+in alpha go the the data structure is such that we begin with a tree that has no like basically
+only depth one which is its only children and you want to iteratively build out the tree as you're
+also selecting actions down the tree so that's the kind of core thing here is that because go is such
+a combinatorially complex game you cannot afford to build the tree in advance and then search it
+you must search while building the tree right okay so um let me just finish up with actually the last
+step which is the backup right so once you've scored these things you basically take the mean
+the the value the q value assigned to the node here for taking this action is now just the average
+across your evaluated values here it's you take a running mean over over uh all of the um the the
+simulations that you've taken and they average the values of the children notes so that's what is
+known as the backup step and once you evaluate this you can actually kind of recursively go back
+So if you know the action value of this node, you can then take the average on its parent and so on and so forth.
+So you have this kind of four-step process where you are choosing the best action that you know of so far.
+Then you may run into a node where you haven't been to before, so you need to grow the tree a bit.
+And then you run it through the network to guess whether you're going to win or not.
+And then you walk all the way back up to the root node to update your values on what the best moves are.
+So as you do this iteratively, this selection criteria will cause you to visit the,
+because you're always selecting according to this criteria,
+you're always going to be selecting the best action you think at any given branch.
+So the final visit counts of how often you chose these things
+will reflect your correct policy distribution as induced through this search process.
+And so the visit count that you store in the node earlier
+actually becomes the sort of vote for like which way we should finally select an action here.
+So, you know, as a sort of test of understanding, it's worth thinking a little bit about
+whether we could make this even simpler, right? Like, could we actually maybe even
+get rid of this one and still make the thing work? So recall that, you know, when you do an
+expansion and then an evaluation at, let's say, this node, you are checking the sort of win
+probability of each of the child nodes right and so if this one is you know like one and these are
+zero um you do kind of know something about which action might be better to take and so why would
+you need still need this right like why not just uh normalize this one into some distribution and
+call that your your policy distribution um this is fine you can do this and um this probably does
+work but in practice having a single forward pass that gives you a pretty good guess is um is how
+the uh the breath is is uh is pruned out um the there is a sort of duality here like it would be
+weird if let's say the policy recommended an action that disagreed with the value right if
+let's say the policy said this was very high probability but this one said it was a you know
+low value then there's actually something kind of fundamentally wrong between uh between your policy
+head and your value head so they are linked and uh you probably could get rid of this if you came up
+with a different way to recover this from just the value evaluations right but just make sure
+i understand the reason you don't do that is so that you don't have to do 360 independent
+uh forward passes to like hey here's the value of everything let's talk max over it right instead
+you can just do one forward pass and get like the probabilities of all of them um you can usually
+batch these somewhat efficiently so it probably is not a huge computational burden in practice
+but yes you would have to pass 361 like up to 361 boards into a single mini batch update to
+evaluate all the values here then normalize them now there's actually a more important reason why
+we still do this which is how monte carlo tree search is used to feed back on itself
+and sort of recursively improve its own predictions and search capabilities and that's
+where this this one having this as an explicit entity you're modeling rather than an implicit
+normal normalization over your value is is a good idea makes sense okay okay so um so we talked
+about the simulations and basically you know what you end up with as you roll out the number
+of simulations is a tree that kind of looks like i'm drawing a very low dimensional version of
+this of course it's in in the real game it's much more high dimensional but like you'll end up with
+basically a tree structure that like has um a lot of leaves that kind of terminate and are not
+visited again because their value is deemed to be too low but then you know along one path there
+will be a set of actions with very very high visit counts that kind of gravitate towards that one set
+of decisions as you increase uh and so this is kind of like the mental picture of what the tree
+in monte carlo tree search looks like and you should contrast this with like an exhaustive tree
+like in tic-tac-toe where you could say like you know there's there's nine actions and then eight
+and then seven and six and so it's sort of like nine factorial uh sized um tree um the monte
+carlo tree search and go is very very sparse right it only considers the paths that you've expanded
+children nodes on okay so um now that we have the search algorithm that applies the
+value function as well as the policy function, we can now talk about how the Monte Carlo tree
+search algorithm can actually act as a improvement operator on top of these guys here.
+20 years ago, Jane Street's data center fit in the corner of an office.
+Ron Minsky, who co-leads the tech group there, told me about how it all got started.
+One of our compute clusters we called the Hive, and I remember the first version of the Hive was
+was literally like six Dell boxes stacked on top of each other at the end of the row.
+And the trading systems themselves we also had there because we actually wanted the ability
+to make sure we could turn the damn thing off.
+I mean, there were ups and downs, like literally at some point, you know, one of the people
+who was cleaning the office unplugged one of the trading systems in the middle of the
+day as they were vacuuming.
+So you know, in the end, it is in fact better to have it all in a data center.
+Gene Street's data centers have come a long way since those six Dells.
+and I got to tour one of them in Texas
+with Ron and Dan Pontecorvo,
+who leads Jane Street's physical engineering team.
+You know, these cabinets, these GB300 cabinets,
+consume at peak about 140 kWe.
+Compare that to traditional air-cooled,
+you're talking about 10 to 40 kW, so a lot more.
+We got deep into the details
+of running one of these data centers,
+things that I had never considered before.
+It's filled with a liquid,
+a mix of distilled or deionized water
+and propylene glycol, 25% of propylene glycol.
+That's to inhibit any bacteria or algae growth.
+I don't love the world where we have to worry
+about bacteria growing in our servers.
+I got to see way more of what actually happens
+in the data center than I've ever seen before.
+Jane Street was willing to literally pull up the floorboards
+and take out the racks and take me to the back
+where all the chillers are.
+You can check all of this out at janestreet.com
+slash thwarkash, where we posted the full tour.
+Okay, so we now talk about the RL part
+of how this thing gets stronger by playing itself, right?
+Let's say we play a game where the AI,
+so you make a move.
+AI will compute the search,
+and then this is the visit count distribution.
+Let's say this is your policy,
+your initial policy recommendation at this node.
+Then after MCTS,
+it gets more confident about one of these actions.
+And so maybe the distribution looks a bit more
+peaky like this based on the search.
+Now, of course, you can tune the search process
+so that it ends up more diffuse, but that's
+probably not a good idea.
+MCTS should get more confident about specific actions
+than others.
+But it, of course, might place a lot of weight
+on other actions initially.
+And then as you increase the number of sims,
+it should converge to a very peaky distribution.
+So this is your new, let's call this like pi.
+Let's wrap this in like an MCTS operator.
+of a given s.
+So after applying MCTS process, your policy recommended distribution looks like this.
+It's a bit more peaky than the previous one.
+And so then you take the argmax, or maybe you just sample from this.
+It doesn't have to be argmax.
+And then you make your move.
+And then you throw away the tree, and then you begin anew on the next move.
+So again, you compute a new distribution.
+So initially, maybe your guess looks like this, and then you refine it through MCTS.
+There should be one more x on the board, right?
+I'm sorry.
+That's correct.
+Yes.
+to something that looks like this, right?
+So on every move, you have your initial guess from your policy network.
+And then the search process that combines your policy network and your value network
+arrives at a more confident action that you take.
+And then so on and so forth.
+And then the game ends, and one person wins and one person loses.
+So the beauty of how AlphaGo trains itself is that
+it actually can take this final search process,
+the outcome of the search process,
+and tell the policy network,
+hey, instead of having MCTS do all this legwork to arrive here,
+why don't you just predict that from the get-go?
+Why don't you not use this guess and just predict this to begin with?
+And if you have this guess to begin with in your policy network,
+then MCTS has to do a lot less work to get things to work.
+And so if we draw a sort of test time scaling plot,
+So let's say this is number of simulations.
+Let's say at zero simulations, your sort of implicit win rate
+is like, I don't know, here.
+And then without any, if you just take this raw action,
+this is what your win rate is.
+And let's say as we increase the number of sims,
+maybe you kind of have a win rate that looks like this, right?
+So when you search for let's say a thousand simulation steps,
+that gets you to a policy here,
+that gets you to here, which is great.
+But if you were to distill this MCTS policy network back
+into your sort of shoot from the hip policy network,
+then you could actually start here.
+if let's say this was you know zero um for uh by distillation then if you spend another 1000
+sim steps then you actually kind of get to here it's almost like if you could just you know
+amortize the the first 1000 steps actually into the policy network instead of the search process
+then you can begin at a much better starting point and then get a much better result for for your uh
+for the number of sims that you put the sigmoid type nature of test time scaling as the number
+simulations increases the the increase in win rate is uh smaller is that true even for the distilled
+network that is to say is there some gain of like okay we start from the distilled we get these
+early gains again or is that just inherent to like the nature of yeah mcts to be honest i actually
+don't know the test time scaling behavior of mcts simulations and i believe it might actually be
+quite sensitive to how strong this one is in practice i'm just drawing a monotonically
+increasing function that gets to one okay so yeah so don't pay too much attention to the shape of
+the curve just know that it's monotonic with respect to um okay so um so the idea of mcts
+is very brilliant which is like we're gonna we got something better by applying search yeah and um
+we're going to now on our next iteration of updating this network just train this to
+approximate the outcome of a thousand steps of search yeah and so instead of starting here we
+get to now have a neural network start here and then and then you know the play gets stronger
+once we then apply another thousand steps on top of it and you can keep going right so so the
+training algorithm for alpha go is to basically take the games where you've applied the search
+on every move that the policy encountered uh whether you won or lost and that's quite important
+and you're just going to train the model to imitate the search process so um there's an
+analogy to robotics actually which is the dagger algorithm um first i'm going to draw like a
+schematic of like let's say you know the states right so s0 s1 s2 s3 so let's say you know we
+took a series of actions in an mdp to to get a trajectory and these actions may be suboptimal
+right maybe we lost at the end of this game so um there is a family of algorithms that basically
+take trajectories and relabel the actions to better trajectories.
+So maybe a better action here would have been to take a0 prime.
+A better action here would have been to take a1 prime and yet another one like a2 prime,
+a3 prime.
+So what MCTS is doing is basically saying, you play this game where you eventually lost,
+on every single action i'm going to give you a strictly better action that you should take
+instead it does not guarantee that you are going to win but it does guarantee that you know if you
+take these tuples as training data so that you retrain your uh your policy network to predict
+these ones instead of these ones you're going to do better and this is very related to dagger in
+robotics and imitation learning where you want to collect a intervention here and even if you're in
+in a not great state, for example, like a self-driving car that veers off the side of
+the road, there is still a valid action that kind of corrects you and brings you back.
+Yeah.
+Okay.
+So, pedantic question, but is there a guarantee that MCTS must be better than the policy?
+For example, you could imagine early on in training, because MCTS is informed by the
+value network, early on in training, when the value network hasn't been well-trained
+unfinished games, that MCTS is worse than randomly
+prioritized policy.
+So is it just a heuristic that MCTS is better than policy,
+or is there some guarantee?
+Right.
+In practice, it is a heuristic.
+And it does work also in practice.
+But let me illustrate an example where
+MCTS can give you a worse distribution than your policy
+network.
+And this can often happen if your self-play algorithm has
+trained to a good point, but then somehow it collapses
+because it's not trained on diverse data or something.
+So let's say we have a board state
+where the policy recommendations here are very good.
+So like, you know, pi of AS is like great.
+But somehow, because maybe we're playing on a lot of games
+where the bots just resign instead of playing all the way
+to the Trump-Taylor resolution,
+they kind of forget how to evaluate
+those kind of late stage plans.
+like in the case that we showed with the corner play,
+maybe like 100% of our training data in our replay buffer
+has lost examples of how to evaluate the value function
+at those states.
+So you might end up in a scenario
+where your terminal value is like very bad.
+And if the terminal values of the leaves are not good,
+then this will actually propagate all the way up
+and cause your puck selection criteria
+and your backups to be off.
+And then you end up visiting a very, very different distribution than what your policy
+initially recommended.
+Also, if your number of SIMs is low, then you might also have a variance issue where
+you just don't explore enough.
+It's only guaranteed to converge when you kind of take n to infinity.
+So variance in your search process as well as inaccuracies in your evaluation can definitely
+screw with the quality of your policy network foundation.
+And so that's why it's not a guarantee to improve.
+And that is why I think, I suspect why AlphaGo Lee had the playouts to the end in their training
+algorithm so they could ground this thing in real plans.
+In practice, what you could also do is just like for 10% of the games, you prevent the
+bots from resigning and you just say like, resolve it to the end.
+So you get some training data in your replay buffer to really resolve those kind of like
+late stage playouts that normal human players would kind of not play to.
+So this is why MCTS kind of, if you assume that the value functions are correct, why
+it gives you a better policy is because, and it's a very critical chain of assumptions,
+assuming that this is accurate, then your search process should give you a better recommendation
+than your initial guess.
+Right.
+Okay.
+So if you have a cold started policy, if you have an alpha zero type thing, really what's
+happening for the first few epochs is the policy is kind of useless.
+what you're really just doing is, hey, but let's play full games. And once we have played full
+games for the preceding moves, we'll have labeled who won, who didn't win. And the loss for Alpha
+Zero has two components, which is like, how good is the policy relative to MCTS? And how good is
+the value prediction relative to who actually won the game from this move? And this is this sort of
+like, you can think of this being applied to every single action or every single move. And really,
+happening in the beginning of alpha zero training is just like we're trying to get the value function
+to actually predict who will win the game if you're if you find yourself in this state and
+you're this player uh and functionally that's all that's happening and later on once that's
+well trained now the policy is also improving correct okay one trick i did find to be pretty
+useful and this is not a peer-reviewed claim so just like take this with a grain of salt it's like
+i found it useful in my own implementation to do to do the following um you want to first make sure
+that this is good before you invest a lot of cycles doing mcds right like like it doesn't
+really make a lot of sense to do search on garbage value predictions um so so you want to kind of
+start at a good place where this works alpha go lead does a very good thing where it just takes
+human games and then you you like uh train on it and it just works right totally works you can also
+take an open source go bot play against itself um generate data also works uh so so if you have some
+like offline data set that um that has realistic good play you can easily learn the late stage
+value functions pretty well and that's the that's what you kind of need to start the search process
+sorry can you just read this in some other time sure so so um it's quite easy to evaluate a late
+stage go go game like when almost all the pieces are on the board like it's almost like a decidable
+problem right because there's a lower and lower uncertainty as to like the depth of the tree
+So most games played to the end by reasonable people will be good training data to train a
+good value function at terminal parts of the tree. Then as you play more games, the search will back
+up good values into the sort of intermediate nodes of the tree. And then as you increase the amount
+of data, your value head gets a good intuition of what is a healthy board state versus a not healthy
+board state. Those are much more subtle to judge in the mid game than the beginning or the end.
+So the most difficult part to score is not the beginning,
+because the beginning is just obviously 0.5,
+and then at the end it's pretty obvious who's winning.
+So the hard part that you want to learn in
+the value function is who is winning in the middle.
+This is actually very analogous to TD learning.
+Yes, and there's a beautiful connection to
+TD learning that we can talk about in a bit,
+as opposed to contrasting with Monte Carlo tree search.
+So you first want to get good value functions,
+and expert data can give you a quick shortcut.
+I recommend for practitioners just do that first,
+to you know initialize to a good starting point and then if you want to do the alpha zero thing or
+or katago kind of tabula rasa learning then what you can try to do is on a small board play random
+games just take a random agent and if you play like uh you know 50 000 games you'll actually
+learn a pretty good value function as well because on a 9x9 board there's actually um you can see
+enough of the common patterns with random play and then if you train a model that kind of can
+train on both 9x9 and 19x9 data, and Katago was a proposed one of these architectures,
+then there's some pretty good transfer learning from the value head evaluated at 9x9 to the 19x9.
+Right, because this, unlike other games, has very much a sense of like,
+there's not like a new kind of piece that is introduced when you increase the size or
+something. If we take it to its limit and consider like a very tiny like 4x4 go board, like if you
+play 50,000 games, you're going to have a lot of end states that look like human play, right? Like
+it's just like tic-tac-toe at that point um so so if you like broaden this a little bit to like
+nine by nine five by five or nine by nine it's not unrealistic to imagine that like purely random
+play will actually generate pretty reasonable looking boards and then so you can score those
+pretty easily and so that is what gives you the bootstrapping to be able to then improve your
+policy with search but it's very very critical that mcts has accurate value uh estimates yeah
+and you need to ground the value ultimately mcts will fall apart if you don't have a grounding
+uh function for um for the value i'd be curious how much compute you save by training the value
+and policy on the same network that because they share the same representations how much more
+efficient learning is because that would be interesting if um they're basically kind of
+i we've just talked about how they're kind of making similar predictions or they shouldn't
+be in line with each other yeah and so i'd be curious if like actually yeah you just you're
+you're like having the amount of compute you had to do by giving them the same network right alpha
+AlphaGo Lee, the original AlphaGo paper had two separate networks.
+And then in all subsequent papers, they merged them into two heads.
+And presumably this saves compute.
+But answering that question in a very rigorous scientific way is actually, it's a simple
+question, but in practice actually takes, if you really want to chase that question
+down to its limit, it takes quite a bit of work to really resolve that.
+But intuitively, yes, they share a lot of representations.
+And as we mentioned, there is a sort of like, your policy network and your value network
+when doing evaluation should kind of agree, right?
+So there really should be this sort of consistency
+between them.
+Yeah.
+This is the wrong way to think about it.
+I feel like when I learn how an LLM works
+and how simple RLVR is,
+at least as an algorithm, how simple it is,
+I'm sort of stunned by the kinds of things it can do,
+that it can learn how to build very complicated
+code repositories and whatever,
+simply from getting like a yes, no.
+And here, I feel like if you understand it more deeply,
+of just predicting MCTS,
+it actually seems,
+AlphaGo seems less impressive in retrospect
+the more you understand it,
+because you're like, oh, you're putting in a lot of bias
+by just saying how much you,
+you're telling it how it should titrate exploration
+as things go on.
+You're building this very explicit tree search for it.
+And so, I don't know if you share that intuition,
+where it actually, the more you understand it,
+the less impressive the accomplishment in 2017 seems.
+I personally disagree.
+I think they're profound for different reasons.
+And I don't understand the LMRL enough
+to comment on your podcast about it.
+But I think AlphaGo,
+so why is it a profound accomplishment?
+I think maybe it's worth stepping back a little bit
+and just like, it is different than modern RL
+and we can talk a little bit about
+some of the algorithmic choices there.
+But I think the most profound thing here
+is that a 10-layer neural network pass,
+so basically 10 steps of reasoning.
+And of course, the reasoning is not just one trail of thought.
+It could be like the distributed representations
+and a lot of thoughts going on at the same time.
+But by construction, let's say a 10-layer neural network
+can only do 10 sequential steps of thinking.
+10 steps of neural network parallelized distributed
+representation thinking is able to amortize
+and approximate to a very, very high fidelity
+a nearly intractable search problem.
+So this was a breakthrough that I think most people
+don't even understand today,
+like fully comprehend how profound that accomplishment is.
+And then this is what also girds AlphaFold, for example,
+like where you have a very, very difficult
+physical simulation process that you would need to
+roll out so many micro-scale simulations,
+And yet, 10 steps of a somewhat small neural network
+can somehow capture what feels like a NP class problem
+into a single problem.
+And so it actually makes me wonder
+if our understanding of problems like P equals NP
+or these very fundamental computational hardness
+problems are incomplete.
+Obviously, this is not proof of P equals NP or anything.
+But there's something to it that is very disturbing where what felt like a very hard problem can fall to a very, very simple macroscopic solution.
+That is a very interesting insight that a lot of problems which are proven to be NP-hard,
+I don't know if Go is proven to be NP-hard, but protein folding, etc.,
+have been, like neural networks can solve them because they're NP-hard in the worst case,
+but we're usually not concerned with the worst case.
+These problems have a lot of structure to them.
+Yeah, I think that the kind of question we should be asking ourselves is like, we've been formulating, you know, solutions to NP-hard problems as a kind of worst-case complexity.
+And I wouldn't say, you know, this solves Go, right?
+It doesn't give us an exact solution of the optimum.
+But in practice, like, it is extremely useful.
+And the same thing has been shown in like Alpha Tensor, Alpha Fold, where like, yes, there is a very hard problem that in the worst case seems intractable.
+And yet we're able to make almost arbitrary amounts of progress.
+So here's a sort of like, in the limit, what might this look like?
+Well, if you want to simulate something very complex like weather or predict the future,
+like do we live in a simulation or not?
+The computing resources you need to build a very complex simulation might be much smaller
+than you think based on our ability to amortize a lot of that computation into the forward
+path of a single network.
+Interesting.
+So to me, AlphaGo was the first paper that kind of like really showed this like profound level of, you know, simulation being compressed into a small amount of.
+I feel totally not at all qualified on the computational complexity of the math to comment on this.
+But I wonder if there's an important role of chaos here where if what is the problem with weather and why does it take 10x the amount of resources to predict weather a day out?
+and continually so for every more day out,
+is because it's a chaotic system and so small perturbations can totally change
+the final estimate as time goes on.
+And I guess it's interesting, well I guess you would expect that for Go and protein folding as well.
+So here's an analogy to weather that might be relevant in Go.
+So the problem of like, you know, here's our current board state.
+Yeah.
+Given what we know about both players, what is the board state in the future?
+What is the exact board state in the future?
+This is extremely sensitive to initial conditions.
+Like a single stone place here can kind of disrupt the entire prediction.
+So this is hard.
+This is kind of intuitively the chaotic problem.
+And yet somehow...
+So this is hard.
+we can predict who's going to win.
+Yeah.
+Like, and this captures a lot of possibilities here.
+And so there's this more macroscopic quantity
+that we really care about,
+which is the average or expectation
+or some sort of global macro structure
+over a lot of like, you know, possible futures.
+That's an interesting way to think about it.
+And so, and whether it could be the same thing, right?
+Like we don't exactly care like what the, you know,
+velocity of wind 6,000 feet above
+a specific latitude longitude is.
+we kind of care like where's the hurricane or you know you know things like that and and i would say
+like in chaos you know there's a classic like lorenzo tractor which kind of looks like this
+right um yes you you don't if you start anywhere on the lorenzo tractor you don't know where you're
+going to end up but you you do know that the thing looks like this yeah yeah right and and so there's
+this kind of beauty of like sometimes we don't necessarily care about the micro scale things we
+actually care about the macroscopic structure interesting and and these things can be
+predictable and contrast that say to something like a hash function which is
+also incredibly dependent on initial conditions but doesn't have a macro
+structure at least hopefully if like the all the words work yes and so there's
+like no equivalent of a value function or like broadly how's the weather gonna
+be that is interesting there it's really just about what is the move what is a
+board gonna look like a hundred moves from now exactly yes intuitively that
+seems correct. And then again, this is also out of my area of expertise, but I find it interesting
+that cryptography has not been able to... The tools of cryptography and hashing have also not
+been able to prove that you cannot come up with fast approximations. You cannot come up with fast
+approximations, right? If they were able to do that, then you could prove P is not equal to MP.
+In fact, we know that there's structure in many cryptographic protocols, obviously,
+like RSA cryptography, there is structure and that structure is what quantum computers exploit
+to break them, right? I see.
+Reiner has a very interesting blog post which we talked about in the episode where he talks about
+how if you look at a high level what cryptographic protocols look like and what neural networks look
+like, it's extremely similar where you have sequential layers of jumbling information
+together and it's because there's this conversion devolution in the algorithms where in cryptography
+you want the final state to be incredibly sensitive to initial conditions so that
+it can come out sort of looking jumbled based on if you change anything and then neural networks
+you similarly want everything to be dependent on all the information because you want to process
+all the information and consider how it relates to itself yeah you have the maximum power of a
+neural network at the edge of chaos um i think there's some like research papers from uh joshua
+stoldick's team on on this yeah yeah like like there's something kind of quite fundamental about
+like chaos that is it's not just like hopeless noise it's like there's something kind of useful
+right in in um in chaotic systems at least at that boundary um but yeah this is just my like
+think about this philosophy i don't i don't actually know the math uh well enough to comment
+in it. Anyway, if we go back to, we'll talk about LLMRL a little bit because there's some
+connections there, but let's just go back to the MCTS. What is it doing? Crucially,
+it is not saying we're going to increase the probability of winning directly. It's not
+going to say we're going to up-weight all actions that won and down-weight all actions
+that didn't win. Importantly, what it is doing is saying for every action we took, we did
+a pretty exhaustive search on MCTS to see if we could do better.
+And we're just going to make every action that we took better by having the policy network
+predict that outcome instead.
+And so this is a very, very nice idea because you have one supervision target for every
+single action.
+So the variance of your learning signal is very low compared to the alternative naive
+RL thing.
+So let's actually consider a very naive algorithm that looks a lot more like modern LLM RL today,
+where we do something like let's take the winner of a self-play game and encourage it
+to do more of that.
+Okay, so it's worth kind of thinking a little bit about like, okay, what are some alternatives
+that we could do to train self-play agents instead of MCTS?
+We use a lot of LLM style RL these days.
+Is that relevant?
+Could we do that instead?
+So let's think through this a little bit.
+Let's suppose we have a very naive algorithm where we take a league of agents of different
+checkpoints and we play them against each other.
+And for the games where a single player wins, we're going to reinforce those actions up
+and then retrain the policy network to imitate those guys instead of the MCTS objective.
+So what ends up happening is, let's say you have a chain of actions that led to a win.
+And you have a matchup between two agents that are basically the same.
+So in fact, let's just assume that policy A and policy B are evenly matched.
+So their true win rate is like 50%.
+So let's say you play 100 games, and then each game, let's say, lasts 300 moves.
+And you're doing some sort of evolution strategy or some way to perturb these things to get
+them to do different things.
+Or maybe you don't, and you just play them against each other, and you see occasionally
+this one might actually have a better strategy than this one.
+So let's say 51 games, policy A wins.
+And then 49 games, policy B wins.
+And this is just due to random luck,
+or maybe you perturbed policy A in some way that let it do this.
+And just to have a very, very simple model,
+let's pretend that for 49 of the games,
+they played exactly equally.
+I'm sorry, for 50 of the games,
+they played exactly equally, right?
+And on that one game where this one won,
+it played slightly differently.
+It made like one critical move that like,
+you know, normally it would have done differently,
+but due to some exploration or some random noise,
+it just happened to make a smarter move
+than it did previously.
+So you have one supervision signal,
+like one true supervision signal for your policy network.
+And then you have 99 games times 300 moves.
+for which imitating those actions
+gives you exactly the same policy you had before.
+And so the scale of your variance is actually very bad
+because it's like you only have one label
+out of this enormous data set of actions,
+of supervision actions where you want.
+Actually, sorry, let me clarify a little bit.
+Okay, so we're just talking about how the good move,
+the out-of-distribution move is a small fraction
+of all the moves that are played across all the games
+on which you'd want to train.
+And this, of course, reminds me of how LLMs are trained with policy gradient methods.
+Karpathy, when he was on the podcast, called it like sucking supervision through a straw.
+And so, yeah, it's interesting that this thing you're saying, which would be intractable and prevents you from actually getting beyond a certain level in Go, is just by default how LLMs are trained?
+Right. So in this case, this is not to say it doesn't work.
+Like if you imagine increasing the number of games to like millions of samples,
+you actually can get some meaningful supervision.
+Samples so long as you find a way to mask out the supervision from these guys.
+Then this is where things start to get pretty related to
+RL in terms of advantage and baselines and so forth.
+So let's look at the gradient variance of a very naive approach like this,
+where I'm just going to call it like gradient RL.
+and it's basically the sum of rewards.
+I see what you're saying.
+So the sum of rewards is the return, right?
+So like in our naive setup here, we only have an indicator variable for the return where
+either you won or lost.
+So in the case where you lost, well, you just don't train on, your gradient is zero.
+You don't train on those examples.
+And when you won, you try to predict those things, right?
+So you can think about this setup as a special case of this general formula here.
+The trouble here is that this is very high variance because when you multiply these terms
+out, when you try to compute the variance of this, and so variance of the gradient is
+is equal to expectation of squared minus.
+And just for simplicity,
+we can pretend this is on average zero or something,
+if you're centering it at no signal.
+And the variance here basically means that you're
+taking the square of this product term.
+And so you end up with
+a term that kind of grows quadratically with t.
+So, variance, when you have a setup like this,
+this thing acts as a coupling effect
+on top of these terms here.
+So, let's actually map this to an LLM case,
+and we can answer like why do LLMs only do one step RL
+instead of a multi-step RL scenario.
+In LLMs, you have a decoder that might predict some words
+words like hello world.
+And so in current LMRL, they treat this entire sequence
+as a single action, just AT, and big T is just one, right?
+And so, yes, it is true that because of how transformers are formulated
+through the product of conditional probabilities, we do have,
+probability of this sequence is equal to the sort of sum of,
+log probability of the whole sequence is equal to the sum of the probabilities of like,
+you know, individual tokens, right?
+So in this case, I would say something like, you know,
+log L plus log low plus log world.
+So this is true.
+And if this term were one, then they would be the same thing.
+However, in sampling things, if you have a reward term assigned to every specific token,
+now you have these interaction effects between the cross multiplication of these terms and these terms.
+Right.
+And so the problem becomes how do you ascribe the credit associated with every episode to all these different terms here?
+i'm confused on is what would that even look like to do it that way in um in lms because you do you
+only do get a reward at the end of the episode so you could imagine a reward that says like i'm
+going to give you some process supervision yeah uh where you get a reward for each of these actions
+on every step okay so you're saying it instead of doing it that way where you um well i guess
+the way you've written it would be a sum at the end anyways so it would they wouldn't have to be
+multiplied but you're saying instead of doing it that way you would just add up this process
+rewards at the end and then treat that as one single reward signal correct for one single
+log action but um isn't that how it's written to begin with anyways like the sum of the rewards so
+so the the thing that's a little bit hidden here in the math is that we're assuming that when you
+decompose the problem to a multi-step problem that you're now introducing kind of correlations
+between your actions through the computation of this guy and uh so if you separate these things
+out then there will be um this this will magnify the variance of of this one right so in the case
+where you don't separate it out if you just have t equals equals one you just have a single estimate
+of log problem and a single estimate of reward now uh there are this this term still shows up in
+l so in lms it looks a little bit more like the naive reinforced estimator looks a bit like
+return of the single action plus times.
+It looks like this.
+This is the very basic form here,
+but this is still a contributor to variance.
+So you want to make sure that you don't,
+similar to how in this case we
+were training on a lot of neutral labels,
+you want to make sure that you're penalizing
+the labels that don't help and only rewarding the ones that actually make you better.
+Right.
+So intuitively, the analogy here is like,
+can we find a term in our training objective such that it's actually kind of
+discouraged from doing this or these don't have any effect on the gradient,
+and this has an effect on the gradient.
+Right. I guess if you apply that there,
+the only thing you could do is eliminate 49 of the games.
+So at least the way you have it written there,
+It would be 51 times...
+Actually, the optimal case is to pull out, discard all of these moves,
+and only get a gradient on that single move that you got better.
+Yeah, but how would you do that?
+Right. So this is a pretty tricky problem in practice.
+And so this is where advantage estimation happens in reinforcement learning.
+So you want to subtract, you know, a term from
+from your multiplier instead of an indicator function of like one and zero,
+you want something that kind of behaves like a zero for all of these guys,
+and then a one for all these ones.
+Yeah. So you could do that if you can say,
+hey, I won this game,
+so this is slightly above baseline performance.
+Well, you won on a lot of games.
+Exactly.
+But you don't know which ones let you win because they were truly better.
+Right.
+Versus winning on Axis.
+How would you design a baseline where it's truly better?
+Yeah, so this is where in RL people use things like TD learning to better
+approximate the quality function, the Q that we mentioned earlier.
+So you can try to subtract that from your return.
+I see. So ideally,
+what you really want to do is, in RL, you want to push up the actions that
+make you better than the average and push down the actions that make you worse
+than the average.
+And they call this advantage.
+There are multiple ways to compute it.
+I highly recommend John Shulman's General Advantage Estimation Paper as a good treatment
+on how to think about various ways to compute it.
+But at the end of the day, you want to reduce variance by trying to make this smaller and
+so that it doesn't magnify the variance of this one.
+Right, makes sense.
+So, but this requires you to have a very good estimate of what average performance from
+a state would look like.
+Yes.
+And this gets us back to the value function thing we were talking about earlier.
+Right.
+Keep in mind that in this case,
+this model-free RL setting
+is trying to solve a credit assignment problem
+where you don't know which actions were
+actually good and which ones were bad.
+Monte Carlo Tree Search is doing
+something very fundamentally different,
+which is it's not trying to do credit assignment on wins,
+it's trying to improve the label for any given action you took.
+So we can actually think about
+a completely different algorithm called
+neural fictitious self-play which was used to great effect
+in systems like AlphaStar and OpenAI's Dota.
+So let me talk a little bit about how
+you can kind of unify some of these RL ideas
+in the model-free setting as well as the self-play setting.
+OK, so what happens if you don't have the ability
+to easily search a tree?
+Like in Go, it's a perfectly observable game.
+You can easily construct a pretty deep tree that
+completely captures the game state.
+In a game like StarCraft, where you don't have really
+complete control over the binary, it's a little bit hard to do this, and
+I'm not even sure if it's a deterministic game, right?
+So that makes this kind of difficult from a data structures perspective.
+So what is done instead is that the basic idea of
+supervising your actions with a better teacher is still there, right?
+So if given neural fictitious, so
+we're gonna talk a little bit about how neural fictitious self play works.
+The same idea, we're gonna come up with better labels for
+each of the actions we took, just like in MCTS.
+But how do we derive the better labels?
+In MCTS, we perform search to, and assuming we have a good value function,
+the search will kind of give us a better result than our initial guess.
+in a game where you can easily simulate a search process,
+what they do instead is train what is known as a best response policy.
+So you fix your opponent. So let's say you're currently training Pi A against
+a strong opponent Pi B. In Starcraft maybe like, you know,
+these are the zergs and you're playing protoss or something um so you fix your opponent and you
+treat this as a classic model free rl algorithm where your goal is just to beat this guy
+and so here you use your standard td learning style tricks or use ppo or any actually like
+you know model free rl algorithm to try to hill climb against winning this player and so um you
+train you train basically you you have a reward function that's like you know return is like
+you know, one if wins against IB.
+So this is no longer a self-play kind of problem, right?
+This is just like a fixed opponent,
+and you're just solving,
+trying to maximize a score against that,
+and then, you know, zero otherwise.
+And so you have a sort of fixed environment
+where all you care about is just beating this guy.
+And once you have a good policy that you trained with,
+pick your favorite model-free RL algorithm, PPO or SAC or any kind of mixture of the, or VMPO or
+whatever, you now have a good policy that gives you a good label for what this one should do
+when playing against that player. And when you train multiple best response policies,
+you can basically then distill the RL algorithms into the labels for a given opponent. So you
+might have, let's say, a best response policy against Pi B, and then maybe you have a league
+of you know of opponents like pi b pi c pi d and you're going to take the best response policy
+that you train against each of these fixed opponents and for this one you're going to
+supervise them with the label that this one would provide so it is kind of like this is almost like
+a proxy for your mcts teacher right instead of mcs teacher you use a model free rl algorithm to find
+the best search action that you could do to uh to to kind of beat your opponent and then you're
+finally you're distilling the um the policy here into what is known as like a a mixed strategy
+where it's trying to basically average across all possible opponents you could play against
+and this is what gives you something that can do no bet no worse than like you know an average
+average selected opponent from the league and and so this gets around the problem of having
+to derive a teaching signal from mcts but it still fundamentally is about relabeling your
+your your states with better actions so that they improve your policy and just make sure this is
+like if you win against against win a game against this other policy you sort of reinforce all the
+actions yes on that trajectory yeah so here you can use a number of algorithms like ppo vmpo
+you know q learning even if you want like uh the specific algorithm here um can be you know it's
+usually a model free thing because you don't have search but it is an interesting connection from
+mcts and q learning that i i want to you know bring up so in mcts you do something where you
+You have a tree and through the resolution of your value function at the leaves of the tree or your approximate leaves of the tree,
+you can kind of back up through the sequence of many sequences and then obtain some sort of mean value estimate.
+Your Q is kind of derived from the average of a bunch of simulations.
+In model-free algorithms, there's often a component of estimating a Q value.
+And so Q values are often learned through TD learning, although in PPO, the way that
+the advantage estimation is not necessarily through a Bellman backup.
+But in Q learning, there's this kind of very cool trick where you do Q, S, A is backed
+up as r plus some discount factor times the max aq of your next step.
+So intuitively, how this works is if you have an MDP, and then this is terminal, what this
+is sort of saying is that like the best action you can take at this uh state is equal to the reward
+you take for you know taking this action plus the best that you can do at the next state so there's
+a sort of recursive and dynamic programming property of of mdps and you can train neural
+networks to basically try to enforce this this con this uh consistency right so you can say like
+well once i know the q value of this action i can then use that to kind of compute something about
+the q value support so when earlier i was like hey why are we training policy why don't we just train
+the value alone that that is what this is um this is a algorithm for recovering value estimates of
+intermediate steps when you don't have the ability to do forward search so you must collect a
+trajectory first of like n steps before you're able to do this trick um but the intuition is
+kind of the same which is that like knowing something about the q value here can tell you
+something about the Q value here and indeed you can recover a policy from a Q value. So you don't
+need to explicitly model the policy distribution. You can actually recover the policy distribution
+by doing argmax over your Q values. So Q learning or this kind of like approximate dynamic
+programming kind of propagates what you know about the future Qs backward like this. And you can see
+that there's a sort of similar structure that goes on here where in this case you're planning over
+trajectories your agent hasn't actually been to yet whereas in this case you're planning over
+trajectories your your agent has visited no um so so importantly why does q learning you know
+why was q learning a big deal right like it's because historically we just haven't had the
+ability to do search on fairly high dimensional problems like robotics or whatever so for a long
+time we kind of make the assumption that like okay well if we can't model the dynamics with
+like a world model or something we're going to instead just collect trajectories and then plan
+with respect to the only number that really matters which is reward okay so this is very
+interesting and then to unify this with our discussion of llms so with llms you're doing
+something you don't have q values but you're doing this sort of backwards learning where hey let's
+find the trajectories which pass some unit test in some coding environment and then let's reinforce
+those trajectories and then there's a huge difference between that and this forward
+approach with mcts and the reason you can do mcts and it's much more preferable to do mcts because
+because you can do it per move and make each move better
+rather than having to learn per trajectory.
+And hope, as Karpathy said, hope to learn this like-
+Through a straw.
+Yeah, so you get the supervision through a straw.
+Basically just upgrade all the tokens in a trajectory
+that might or might not have been relevant
+to getting the answer right.
+The reason you can do this much more sort of sample efficient,
+much more favorable thing with Go,
+is that because MCTS works in Go,
+you basically know that,
+hey, if I just do search locally here,
+and this search is sort of truncated at the end
+by this value function that works
+even if I haven't unfolded my whole trajectory,
+I can just say, this is my new policy,
+and I can improve in a more iterative, like local way,
+rather than having to unfold all these trajectories.
+So there was some research, I think from Google
+in 2023, 2024, where they did try to apply tree structures
+to reasoning.
+And I think the jury is still out as to whether this
+can ever work.
+So I would say we probably will see revisiting
+of this idea of forward search in the future.
+But there's two things that make MCTS very simple for Go,
+which is that value estimation is kind of concrete,
+and you can determine it for real.
+And then you can use it to truncate depth, as you said.
+And then the breadth is also determined.
+And what's critical is that the action selection algorithm,
+where you iteratively visit and grow the tree,
+is well suited for the size of problem that Go is
+and the depth of the problem.
+But for something like LLM reasoning,
+Pucked might actually not be a good enough heuristic.
+It might be too greedy with local tokens.
+And it might do something like, oh, only give you
+obvious thoughts that are correct, but not really solve your final problem.
+Yeah.
+So I would say the jury is probably still out on how, like,
+what the final instantiation of reasoning for LLMs would look like.
+And I wouldn't rule out that, like, this stuff could, you know, come back.
+But it's been hard.
+Don't LLMs sort of natively learn to do MCTS,
+where they'll try an approach and be like, oh, that doesn't work.
+Let's back up.
+Let's try this other thing and then go in the direction that proves to be more fruitful.
+Yeah, certainly I think the LLMs managed to do something that looks like real human reasoning
+without having to do an explicit tree structure.
+That being said, I think the idea of doing forward search and simulation to get a better
+sense of what is valuable might make a comeback, even though not exactly in the same instantiation
+as ALFCO.
+But just to make sure I understand the crux of it, like the breadth from the number of
+legal actions being wider and the depth from not being able to train a value function as
+easily because...
+So here's an example where LLMs break down.
+The CPUCK rule involves square root of n over 1 plus na.
+In an LLM, you're most likely never going to sample the same child more than once.
+So if you have, let's say, multi-steps of thinking, because language is so broad and
+open-ended, a sort of discrete set of actions is not really an appropriate choice for an
+LLM, even though they're discrete tokens.
+It's just such a large number that this type of exploration heuristic is probably not the
+right thing to do to guide how to search down a tree.
+Right.
+But I guess the crux comes down to the fact that in Go, you know that the MCTS is almost
+certainly better than your current policy, even though you haven't explored the end of
+any trajectory.
+And then in normal reasoning for LLMs or robotics, there's no way to just locally evaluate and improve your next move in a way that doesn't result in, in a way that's independent of actually like solving the problem.
+No way is a strong word.
+I think lots of people have thought about how to try to apply MCTS or its kind of successors like Mu0 to continuous control spaces.
+And I'm sure, you know, very cool research work is still ongoing to try to crack that problem.
+But yes, the seeming challenge right now is that most problems in much higher dimensional
+action spaces or something that's combinatorially much bigger like language, they don't seem
+as amenable to the kind of discrete action selection heuristics as well as kind of game
+evaluation type stuff that Go does.
+But that's not to say the idea of thinking into the future along multiple parallel tracks
+might not give you some information about like which way to search right like if you think about
+mathematics i think mathematics often occupies a little bit more of like a logical search kind of
+procedure where you kind of can back up you can kind of see like which paths seem good or not
+there's more of a rigid structure there whereas maybe like in a uh you know business negotiation
+or something um it's less of a tree and maybe you know something a bit different okay so we're not
+I'll see it so I can ask you some more questions about off the go and about AI research more
+generally.
+In 2021, Andy Jones had a paper called Scaling, Scaling Loss Reward Games.
+And he basically anticipated inference compute or inference scaling by showing that you can
+trade off test time compute and training compute.
+That is to say that you can spend more compute on the forward, the searching through the
+MCTS.
+And if you do that, you can get the equivalent performance as having spent more time training
+the model.
+So if you see this pattern,
+you might think, okay, well, with LLMs,
+you might do something like that in the future.
+In fact, that's what had ended up happening.
+Okay. So what is a kind of fun exploration one could do
+now to explore other axes of scaling in toy settings,
+which will be important to
+understanding what AI development
+might be like in a few years?
+Sure. Yeah. I think that indeed,
+test time scaling and reasoning and how it
+interacts with model size are quite profound when it comes to like how much needs to be
+actually done as explicit search versus how much can be packed into the forward pass of
+a neural network right and and how does a four passive neural network sort of learn how to do
+something that should be a sort of sequential and you know recursive step that's quite interesting
+yeah um so the yeah the andy jones scaling laws for board games paper is quite cool there's another
+really nice result from that paper where they where he showed that um not only can you predict
+scaling loss of like you know the sort of lm variety where um as you increase parameters
+you can decrease the amount of compute for search or vice versa he also showed that you can actually
+predict uh how much compute is needed to solve a larger version of the board game for example
+and then so with go you know which can scale from you know uh three by three to infinitely sized you
+know go board you might actually be able to sort of revisit this question and try to reproduce uh
+whether this shows up you know i actually started this project with this sort of a motivation that
+like does the bitter lesson or does our knowledge of scaling laws allow us to kind of execute a lot
+better on a sort of compute optimal go bot and can we can we kind of build a strong go bot without
+all the kata go tricks right just just by really focusing on the bitter lesson the scaling laws
+i have not been successful so far but i think it's it's sort of a fact that like usually when you
+want scaling loss to work you want to be in the regime where um the the recipe already works and
+the data sets are good rather than trying to kind of figure out how to do scaling while also trying
+to figure out what the the right data set are okay so so this is like the scientific understanding
+component in research often follows a step where you get something to work first and then you use
+that um system to collect data that then helps you build a mental model of how things work such as
+scaling laws right and and so usually actually you want to build a strong gobot using scaling laws
+You actually have to make a strong Go bot first and
+then use the scaling loss to
+kind of extrapolate a bit farther into the future.
+Say more, just so I understand, first of all,
+you're saying scaling loss did not work or you could not,
+there was no scaling loss pattern that you
+could see in your Go bot?
+Yeah. So, a mistake I made initially when I had
+some bugs around how MCTS labeling was working was,
+I would collect a bunch of data with an expert policy and
+then treat it as a supervised learning problem and try to
+identify scaling laws with expert datasets.
+You can indeed plot things that look like this,
+but if you're in a regime
+where your policy is not working well,
+you might be just studying scaling laws on bad data.
+Just like one important implementation details,
+if you want to study a scaling laws problem,
+you have to have a problem for which the data is good,
+the architecture is good, and there's no bugs,
+and then you solve it there.
+X and T, I wasn't able to apply scaling laws to
+direct what to look at until
+i had the rest of the system working and this sounds obvious like to do researchers of course
+you want to have like a working bug-free system before you study scaling but uh just as a sort of
+advice for practitioners on like where i actually tripped up when i started this project was
+you don't necessarily want to kind of jump into the science of studying your man-made artifact
+before your man-made artifact is like interesting enough to be studied speaking of compute so if you
+can look at these charts of compute used to train the best ai model in the world over time
+going back 10 years and it's a very smooth line in log space that is
+exponentially growing year over year except there's this huge aberration and
+that aberration is off like zero which is trained on way more compute than any
+other AI model at the time it was like three E23 flops that sort of comparable
+to like a frontier LLM I mean orders the magnitude off but so and so the other
+The question is, especially with you being able to get something off, did you train on your own?
+I got a donation from Prime Intellect for about 10k and then I spent maybe the first 4k doing exploratory research.
+And then about 3k on the final run.
+And then some of it remaining for serving the model.
+Cool.
+Yeah, is there a sense that they just did a bad job training it if you can do it in 10k now?
+uh the compute required to be the first to do something is always like much larger than the
+compute it takes to catch up and it's the same story playing out in lms right like once someone
+else has done it um you could use tricks like distillation you could use um uh all sorts of
+like kind of crutches to kind of bootstrap your way to success so with my own bot that i've hosted
+online um i actually used uh sort of best response training against the kata go models to kind of get
+a strong level performance and um you know as a time of recording i'm validating whether this
+can be uh i can kind of do that first step which is to do the tabular rasa right um but importantly
+for research you often want to start from a good init right so so the kind of simple thing i did
+first was train best response agents against kata go yeah um alpha zero team they did not have any
+policy that they could train against right because they were trying to do everything tabular rasa
+so um and being the first to do it means that you're prioritizing getting the thing working
+rather than like let's say the most compute efficient uh possible implementation so um this
+This actually plays out in robotics as well.
+Like if you look at the kind of frontier
+of large models trained for robotics,
+the scatter plot is all over the place
+and there isn't a very clean line
+the way that there is for frontier LLMs.
+And that is because the folks training these models
+often are not at the scale where every flop counts
+and they need to like kind of squeeze out
+the performance of every single flop
+as the dominating deciding factor in pre-training, right?
+Instead, their focus is more like
+we want a certain capability to show up,
+So we optimize the training setup to kind of make it easy to derive that capability.
+And once you have that capability, well, invariably, if you scale up the compute,
+you are forced to kind of make it compute efficient,
+because this is like hundreds of millions of dollars we're talking about.
+But in the past, when compute for experiments was kind of more plentiful
+or not accounted in a way that the researcher was really responsible for,
+then you kind of end up with people optimizing for things
+besides kind of being on the compute optimal Pareto frontier.
+I see, like speed or something.
+like time to result or just getting it to work i think the first alpha go like probably they had
+lots of compute and they didn't need to be um they didn't need to worry too much about making it the
+most compute optimal thing and how much of the improvements the compute efficiency are methods
+that did not exist as of 2017 versus things which they could have done in 2017 but um yeah great
+question so so going into this project i kind of knew in the back of my mind that like things
+always get easier to do over time and i want to see like where where is go at given that like
+it didn't seem like there has been any major open source you know uh strong bot it's after
+katago in 2020. uh and then you know reading the katago paper there's a lot of clever ideas i was
+kind of wondering like okay uh let's look let's see if the bitter lesson has happened where like
+a lot of these kind of tricks just sort of go away because the nvidia made faster gpus right and so
+uh roughly where are we on that so um again this is not a peer-reviewed claim so this is just my
+preliminary um you know vibe guess on like what i've seen based on my own experiments but it seems
+like um you know architecture choices don't matter that much you know transformer versus resnet
+we're we're at the sort of speed of gpu where the size of the model is not so big that this
+really matters um you can actually simplify this setup quite a lot so instead of doing a
+distributed asynchronous rl setup with replay buffers and pushers and collectors you can kind
+of do a a dumb synchronous thing where you like collect you just train a supervised learning model
+and then you collect again and so there's like opportunities to simplify infrastructure
+nvidia gpus have indeed got faster so whereas kata go was trained on v100s you can train on
+like half the number of you know desktop blackwell gpus and it still works um and
+some of the kind of auxiliary supervision objectives that kata go developed aren't
+really necessary if you have a strong initialization right so if you're initializing
+against you know best response training against kata go itself then your own model actually needs
+none of the tricks that kata go needs yeah so so then the core thing is like how can you get as
+quickly as possible to some strong opponents and um that matters a lot more than the specific
+architectural innovations but there are still some nice compute multipliers so i found that
+training on 9x9 boards was very nice for resolving end game value functions and then like if you can
+co-train that on a architecture that can transfer between 9x9 and 19x19 then you can really cut down
+the warm start time to learn that from scratch i think alpha go zero their plot was um first 30
+hours or so are spent basically catching up to the supervised learning baseline um and you can
+cut down that time a lot by kind of pre-training on a small board and then and then like you know
+warm starting that into your you know 19x19 board play uh there were some other stuff like you know
+varying the number of sims between episodes this turns out to be not that sensitive actually like
+you can kind of you know fix it or increase it doesn't matter too much um but so anyway it's
+kind of just nice from a scientific perspective just revisiting like an old paper and seeing like
+what really matters this is a sort of tangential question but why is it okay to have a buffer in
+off the go because every time i talk to any research here they're telling me about how bad
+it is to be off policy but then the way a naive implementation of alpha goes zero would work
+is that most of the moves in a given backward step or at a batch of backwards steps
+would be not among the ones that were made by the most recently trained model.
+So why is that okay?
+Great question.
+Yeah.
+And this gets into the sort of fundamental off policy versus on policy reinforcement
+learning kind of questions.
+So as you recall, in MCTS, you take actions that you took and you relabel them to take
+different actions on the same states, right?
+So the off policy part here comes where,
+what if you're relabeling states that
+your new policy would never visit?
+What's the point? You're wasting capacity.
+In the extreme limit, imagine your distribution of states in
+your training buffer are
+all states that you would never visit.
+Then you're basically supervising them
+to take good actions on states you would never achieve,
+and therefore your policy can get really bad.
+So this is where off policy can really hurt AlphaGo.
+However, if you interpret this from the dagger perspective,
+which is basically saying a way to correct
+yourself back to the optimal trajectory given some data,
+what you want in an algorithm like this is
+to have mostly states that you would visit,
+but then you have a small percentage or maybe a reasonable
+percentage of states in this high-dimensional tube
+around your optimal trajectories.
+Any of those states are given a supervision target to
+sort of funnel you back into your optimal trajectory.
+So maybe I can just draw quickly here.
+Great. So in sort of a dagger style setup,
+what your kind of optimal training data distribution is,
+is that here is your optimal states and actions.
+So this is like, you know, you wanna be in this state,
+you wanna be in this state,
+you wanna be in this state, and then you win here.
+And then these are your optimal policy actions.
+So these are the things that you definitely wanna train on.
+But to make it robust to disturbances,
+you want to make sure that if you happen to drift off
+into some other states,
+you can kind of funnel yourself back into.
+But why isn't this a fully general argument
+for off-policy training?
+This is actually why you want to do
+off-policy training sometimes.
+Is that like, you don't want to have a compounding error
+where if you make a mistake,
+you don't have the data of how to return back
+to your optimal distribution.
+And so optimal control does not really say too much
+about how to not accidentally get here,
+because it's making the assumption
+that once you learn the policy, you're going to get here.
+But in applications like robotics,
+I don't know, a gust of wind blows you slightly off,
+and then now you need to correct.
+Or the friction on one of your tires
+is a little bit lower than the other wheel,
+and then now your car is drifting,
+and you've got to correct it.
+So these kind of things in more real environments
+often happen where like, actually, there
+funny uh quote about chess and also go it's like the problem with uh the problem with go and chess
+is that the other player is always trying to do some right like uh so so like you know things
+can kind of drift off yeah and you always want to be able to correct uh back to your back to your
+winning condition so so your replay buffer really should have like your you know the states that
+your policy would visit plus some distribution of states that you might drift to and then how to
+return back to your optimal states yeah now if you take this to the extreme and you say like well
+let's uh we don't have any of this data
+and we're gonna just like be labeling with mcts um you know states that are so far away from our
+optimal behavior like this this bag of states over here well like now yeah i mean like each
+each of them gets a MCTS label,
+and your policy learns how to take
+sort of the best possible action here,
+but you never get here.
+So like you're training your model
+on states you would never reach,
+like this is not there, so then this is a problem, right?
+And this is where off policy can really hurt.
+So actually, as part of this project,
+I did try an experiment where I took a bunch of trajectories
+and to try to saturate the GPU as much as possible,
+what I did was I took random states from the data set
+and re-ran MCTS on just those states.
+So instead of playing a whole game where I'm doing MCTS
+on every move, I just ignore the sort of causality of moves
+and just pick random board states,
+and I just label those with my current network.
+And I might revisit old states that I've labeled before
+and relabel them again with my current network.
+And so in practice, this actually does work.
+You can actually say, like, let's take some states
+that are reasonable and constantly be relabeling them
+while we're training.
+And so this actually starts to converge on a very robotics-like setup, which is very common,
+which is you have your data set of trajectories,
+and then you have something like a replay buffer pusher.
+And these are off-policy, offline trajectories, right?
+So your replay buffer pusher pushes transition tuples to the replay buffer.
+Then you have some job that's continuously
+re-planning what
+the best action you should have done instead of taking this action.
+So in robotics, it's actually very common to use
+the minimize TD error,
+so like your Bellman updater,
+constantly is pulling things from here and trying to satisfy the QSA.
+So, and then from here you have your trainer,
+which is trying to fit the S to A, or fit the Q to the Q target.
+So here you can think about this as a sort of planner, right?
+You visit old states that you've been to, and you take your current model and
+you rethink, what could I have done better if I visited this?
+And so this is actually how off-policy robotic learning
+systems are usually trained.
+These days, there's a simpler recipe.
+But in the Google QT op days, we did things like this.
+So what is the trainer?
+Oh, yeah.
+The trainer is you try to minimize QSA and QTarget.
+Wait, so can you explain the whole setup again,
+like at the high level?
+Yeah.
+So you have your off-policy data that came from various policies.
+you're constantly pushing transitions that you saw before to a replay buffer.
+And then you've got this thing called a Bellman updater,
+which basically replans instead of this action,
+what action should I have taken at S to have a better value.
+And the way you enforce that is you try to minimize the TD error.
+So actually, given this, you have S prime, right?
+You compute Q of S prime,
+and you find the action that should go with
+S prime that makes this Q value as high as possible.
+and then you add that to the reward here,
+and that gives you your actual target.
+So for this current S and A,
+your Q target is this.
+So now you send back the Q target to this transition.
+So with this tuple, you pair with that a Q target.
+Then here on the trainer,
+you simply just use supervised learning and you
+minimize your current networks QSA with its target.
+Got it. Okay. So in the background,
+you're just like, hey, let me basically think through how valuable were all these actions
+actually.
+Yeah.
+In a more optimal policy where you're trying to maximize this, what is the cue target of
+this transition?
+It's sort of like basically daydreaming.
+Exactly.
+Yeah.
+You can think about it's like you're kind of going back in hindsight and being like,
+hmm, like given what I've seen in the historical buffer, like was there a better action I could
+have taken?
+Yeah.
+Now, the connection to Go here that I tried and it was moderately successful, but too
+complex to kind of like open source was um you replace this with like a mcts relabeler
+where instead of doing this kind of target network computation you run mcts on your transition right
+so in in this case you have your state your action and then whether you want or not at the game
+and actually you can just toss these two you don't you don't care about these ones you just take your
+state and you just plan mcts to get your best policy you know pi
+on your current network right not not the network that took this action but your current best policy
+network you just rerun your search offline on these transitions and um if these are transitions
+that your policy can get to then this actually acts as a very nice stabilizing effect and also
+the one other benefit is that you can like kind of fully saturate your gpu better because you're not
+like blocking on the go game to kind of like give you board states you just simply search across all
+board states at any depth in peril yeah so and then here the trainer would be just you know
+predict the mcts label as possible so so again like this kind of works and this is quite relevant
+in robotics where you're really you just have a lot of offline data and you can't simulate things
+things like MCTS.
+But in practice, it does run into the problem where if
+the current model is looking at states that it would never reach,
+then it's kind of wasting capacity.
+And so you have to be a little bit careful here.
+So the on policy thing, and also much of RL has kind of converged
+to a much more on policy setup, where they don't really try to
+directly train on off policy data.
+At best, they use off policy data as a way to reduce variance, but
+not directly influence the objective.
+So why have they converged to that?
+It's just more stable.
+Okay.
+Yeah.
+So you might use the off-policy queue as a way to do advantage computation, like queue
+minus sum of queue.
+That's kind of like your...
+Or sorry, like sum of...
+There's n actions and then...
+So this is your value and then this is your current queue values.
+Your advantage for that action is the average value minus your current one.
+So people can try to estimate Q in an off-policy way and then just use advantage here.
+And then if there's a problem in these dynamics, it doesn't blow up your loss as much.
+And so in robotics, there's a kind of convergence towards more like using off-policy data to
+just shape your rewards but not actually be directly here.
+I'm reminded now of our earlier conversation of why MCTS is so favorable as compared to
+the kind of reinforce a policy gradient kind of thing LLMs do.
+And this might be totally wrong, but I wrote a blog post a few months ago about how RL,
+at least policy gradient RL, is even more inefficient than you might think.
+And so the inefficiency one thinks about naively is the fact that you have to roll out a whole
+trajectory in order to get any learning signal at all.
+And so as these trajectories become longer and longer, as an agent has to, instead of
+just previously complete the next word in the sentence, it has to go instead to, hey,
+two days worth of work to figure out even if you even did this project correctly, the
+amount of information per flop has been decreasing.
+As you had to unroll two days worth of thinking in order to see if you even did something
+correctly to like, did I implement this feature, the amount of samples per flop has been decreasing.
+But so you can think of, you're trying to maximize as you're learning bits per flop,
+right?
+And this is, you can think of bits per flop as samples per flop times bits per sample.
+And what I just mentioned a second ago is that the samples per flop go down as RL becomes
+more and more along horizon.
+But at least this kind of naive RL is also terrible from a bits per sample perspective.
+And here's what I mean, at least compared to supervised learning.
+So early on in training, let's say you have a vocabulary size for an LLM that is 100k
+long.
+So there's 100k possible tokens that one could answer.
+And you have a totally untrained model.
+And you have a prompt like, the sky is.
+With supervised learning, what would happen is that the model would have some probability
+distribution over all the things it could say.
+There's a label that says actually the term here is blue, and it would learn basically
+for cross entropy loss exactly how far its distribution is from correctly saying blue.
+Now if you were doing this through RL, you would say the model would try the sky is halicon.
+Nope, that's wrong.
+The sky is told.
+Nope, that's wrong.
+wrong this is a totally untrained model right and so you would have to do this on the order of a
+hundred thousand times in order to just stumble on blue then get some learning signal off of that so
+if you're in the supervised learning regime and you just get you have your distribution of
+probabilities you get told uh that it's blue and you figure out how far off you are the amount you
+learn is um is a function of your pass rate so like the further away you are from blue the more
+you've learned to go towards blue using cross-entropy loss and so you can think of it as
+like your pass rate your like prior probability of having said blue and as a function of that like
+in supervised learning through cross-entropy loss you would you would learn negative log p p being
+pass rate bits once you get this label whereas in rl if you're just randomly guessing and
+seeing if it works or not that's um that's just basically going to be the entropy of a binary
+random variable which is and what's also tough here is that actually the distribution that you're
+sampling under is your policy's distribution right so so it's like if your policy has no chance of
+sampling blue then you will never get a signal exactly right right so that's that's being modeled
+by the fact that your probability of sampling blue is extremely low.
+If you do sample it, you do learn as much as you would have learned in a supervised learning.
+In all other cases, like 99.99% in an untrained model,
+you're just learning incredibly little from seeing how the con is not the correct word
+or told is not the correct word.
+And that's what happens most of the time.
+So you're just like learn very little.
+So if you try to graph, if you put on the x-axis your pass rate,
+and here you put the bits you're learning from a sample.
+If you have like 0% here, 50% here, and 100% here,
+so the end of trading you're here.
+If you have supervised learning,
+negative log pass rate would look something like this,
+And then the binary random variable would look like this.
+And this is, depending on whether you're doing knots or bits,
+oh yeah, if you do bits, it's like one, right?
+Here at the peak.
+This is like a coin flip.
+You learn the most from a coin flip.
+This is supervised learning.
+This is RL.
+However, the problem is you spend most of training
+in this regime, right?
+Like in the low pass rate regime.
+And in fact,
+of how fast you're learning
+is a function of how many bits
+per sample you're getting.
+And you're getting very little signal here.
+If you chart the pass rate
+on a log scale,
+so you put the x-axis on a log scale
+where like at the beginning of training
+with a vocab size of 100k,
+the pass rate is 1 over 100,000,
+then 1 over 10,000,
+1 over 1000, 1 over 100.
+And then, okay, what this graph looks like here,
+where supervised learning would look like this.
+And then RL, if you just basically crunch what I just showed there,
+it would look like that.
+Yeah, and arguably, you spend all your time here.
+Exactly.
+Potentially never even getting a single success, right?
+Exactly.
+So it's a sort of depressing plot in the sense that once you're here, it's not at all obvious
+how you get to here.
+Yeah.
+You know, once you're here, you have something, but you actually, in many RL problems, spend
+all the time here.
+Yeah.
+So there's a sort of question of how do you initialize so you're at least not at zero,
+but at a non-zero pass rate?
+Yeah.
+One more thing I'd like to add about bits per sample that's very relevant to any kind
+machine learning problem is that, and there's a connection to soft targets and distillation,
+where if you have access to the logits, right, not just the one hot, like this is a sort of one hot
+token answer. If you have access to the soft targets, the entropy of this distribution is
+far, far higher than the one hot. So there's actually way more, there's way more information
+and bits per sample in a soft label.
+So that's why distillation is so effective per sample,
+is that it's actually giving you way more information per sample.
+Ah, yeah.
+Well, I wonder what the equation would be.
+But obviously...
+It would just be the entropy of this distribution.
+So the entropy of this is zero.
+Yeah.
+The entropy of this is like, you know, the entropy equation.
+And this is also why, like, you know, AlphaGo is quite beautiful.
+In AlphaGo, you don't train the policy network
+to imitate the MCTS action.
+you train it to imitate the MCTS distribution.
+Interesting.
+But both of these are actually valid.
+And if you wanted to do a scientific experiment of like,
+how important are this kind of soft label, dark knowledge distillation,
+you can run an experiment where you retrain the policy network on the action
+MCTS selected rather than the software.
+Interesting.
+Earlier I was sort of stumbling around.
+This intuitively, why is this ability to do
+iterative search where you don't necessarily need to be able to win the game in the beginning.
+You just need to be able to improve your current policy. Why is that so powerful a capability in
+learning as compared to how LLMs currently learn RL? And yeah, it's exactly this thing of,
+this is considering your pass rate of the entire trajectory. I just actually don't know a formal
+way to think about this. Maybe you should help me out here. Why is AlphaGo an elegant RL algorithm?
+So the major reason is that you never have to initialize at a 0% success rate and solve the exploration problem of how to get a non-zero success rate.
+And this is what allows you to hill climb this beautiful supervised learning signal.
+And if you look at the actual implementation of AlphaGo, every step of the way, there's actually no TD error learning or dynamic programming, at least explicitly.
+it's just supervised learning on a value classification as well as a policy you know
+KL minimization so it's just a super supervised learning problem on improved labels and so the
+training is very stable right you can train like as big of a network as you want you can kind of
+retrain this on the data set everything will just go stably the infrastructure is very simple to
+implement as well you don't need a complex distributed system to kind of keep everything
+on policy at the end of the day you're just saying like I have some improved labels let's
+retrain my supervised model on these targets.
+And so you're always in this beautiful regime
+where you're just trying to improve the policy
+rather than escape this kind of like sort of local minima
+where every signal is flat all around you.
+So one way to draw the curve is like,
+if you draw the sort of win rate of an MCTS policy
+versus the raw network,
+let's say that's dotted line is the raw network,
+the MCTS policy kind of looks like this.
+And so every step of the way,
+this supervision signal is very clean.
+Right.
+You're never in a situation where the MCTS is kind of like
+giving you no signal.
+Yeah. Unless your MCTS distribution
+converges to exactly what your policy network predicts.
+Yeah, yeah, yeah.
+Okay, that's a great way to explain it.
+Cool, okay, maybe we sit down and
+I ask some questions about automated research.
+Sounds good.
+One thing I really wanted to talk to you about is that you
+did a bunch of the research for this project
+through this kind of automated LLM coding assistant loop.
+And there's an idea that if you fully automated AI research,
+you could have some sort of singularity.
+Obviously, we're not there yet.
+But to the extent that we have early indications
+of what this process might look like,
+I am curious what your observations about what
+the AI is good at, what it's not good at,
+what you think about this scenario, its likelihood,
+eventually, what thoughts you have about this in general?
+For sure, yeah.
+I think automated scientific research is one of the most exciting skills that
+the frontier labs are developing right now.
+And I think it's important for everyone who's doing any kind of research to
+get a good intuition of what it can do now and what it can't.
+And how might the sort of science process work in the future once we're having
+AI's automating a lot of this investigation.
+So in brief, I mostly use Opus 4.6 and 4.7 throughout working on this.
+And what works is that the models can do a very good job of doing hyperparameter optimization.
+So in the past, people would kind of come up with a search base of hyperparameters like
+learning rate and weight decay and maybe how many layers are in your network.
+And they would just kind of do a grid search or a sort of Bayesian hyperparameter optimization
+approach.
+And then it would find some tuned parameters.
+The kind of really cool thing that automated coding can do now is that it can search a
+a much more open-ended set of problems.
+It can say like, well,
+I've identified that the gradients
+are small in this layer,
+so let me change it up here.
+Let me rewrite the codes of the data later.
+Data Loader has a new augmentation I came up with.
+Let's try to find
+the best way to fit the constraints
+of the optimization problem.
+You end up with this much more flexible and high-level,
+almost like grad student like ability
+to just grind a performance metric.
+So this can squeeze out quite a lot of performance.
+You can, on a fixed data set with a fixed time budget, improve perplexity by quite a
+lot on a sort of classification problem like LLMs or Go.
+And it is also fantastic now at basically executing any experiment.
+So I have a Claude skill that I wrote called experiment, where I give it a description
+of what I wanted to plot.
+And I just describe, here's the x-axis I want, here's the y-axis, answer this question for
+me.
+And it'll go run off and do all the experiments, compile the plot, make a report, and suggest
+like what might have caused it or so forth.
+So that's what works quite well today and I think we can
+expect that these abilities get better in the future.
+But it's also useful to know what is it not doing so well today.
+So on my blog version of this tutorial,
+I have a plot of basically all of the experiments I did,
+grouped in a tree where every node represents
+a failed successful or mixed experimental result.
+Then from there, it branches off into
+a child where it's like the follow-on experiment.
+Occasionally, I'll kind of rabbit hole down a track like this off-policy MCTS relabeling,
+do a few experiments and then realize it's probably not worth it.
+So then I'll kind of jump to a completely different track.
+And I call these kind of things like rows.
+So what I find is that current closed models that we can access, the public can access
+today, they don't seem to be that great at selecting what the next experiment should
+be in a given track.
+And they don't seem to be able to kind of step back and do the lateral thinking of like,
+wait a minute, this track doesn't really make sense.
+Let's go back to first principles
+and think about what the bottleneck might be
+or what are we trying to achieve?
+And so often I had to catch infra bugs myself
+by prompting the right question to clouds,
+investigate what is causing this discrepancy,
+and then it'll answer the question.
+I think with Mythos class models
+or Mythos++ models coming online,
+maybe this just completely changes
+and these problems just fall to just improve scaling.
+But at the same time,
+I think there's a lot of rich opportunity to develop RL environments that might incentivize
+this kind of lateral thinking.
+And so one of the motivations for setting up this Go environment was that I think that
+Go captures a lot of very interesting research problems, often overlapping with LLMs or robotics.
+And yet it's very quick to verify.
+The outer loop is ultimately like, does the agent do what I think it does?
+And you can check the outcome of a Go game quite easily.
+And then the inner loop involves all this kind of like research engineering around distributed
+systems, predicting whether an idea is going to work or not, predicting the difference
+a particular modification to your training algorithm might make.
+And I think there's a rich library of subtasks and sub-environments that you can kind of
+train an automated scientist to work on with Go as a sort of outer verification loop that
+then once you acquire these skills, maybe you can apply them to other domains like biosciences
+or robotics.
+Or automating AI research.
+automating AI research.
+Which is the real crux or the scary slash incredible thing
+of just making AIs making future versions of AIs.
+And you're suggesting the outer loop here
+could just be your win rate against CataGo, basically?
+That's one of them.
+I think there's a lot of deeper questions
+that one could tackle, right?
+So for example, let's say you have an idea
+on how to improve a scaling log compute multiplier.
+Yeah.
+The outcome isn't necessarily like,
+I achieved the best Go bot ever.
+The outcome might just be like,
+can I predict what the win rate of my Go bot will be?
+Or can I predict the scaling law plots
+that emerge from my idea?
+But then you can verify
+that you haven't kind of reward hacked anything
+by using a very verifiable game like Go on the outer loop.
+I think there's a couple of interesting
+follow on questions.
+There's questions on the inner loop and the outer loop.
+On the inner loop, there's a question of
+how locally verifiable any modification you might make is.
+That is to say, would you know whether something is actually improvement or
+degradation, some idea you try out?
+Would you know that if something isn't working as a result of a bug, or
+is it the result of the idea itself being wrong?
+Ilya was talking about why having,
+one of the reasons he thinks he's a good researcher is, he is a good researcher.
+One of the things he thinks makes him a good researcher is that he has intuition
+about he has strong belief in what the correct idea is,
+and he is able to persevere through bugs and know which things are
+bugs versus mistakes in the fundamental idea
+based on his high-level belief about this idea should work,
+so therefore there has to be bug versus the other way around.
+Why don't we start with that question actually? Yeah.
+How locally verifiable are things which are good ideas?
+Yeah. I think as in the case of the success story for deep learning,
+you can think about this as like a decades-long idea that
+took a lot of faith to get it to work.
+And so this presents a very challenging long horizon
+RL problem where every step of the way
+you have a committee telling you that this is a bad idea,
+and then ultimately you break it through.
+And so how do you design RL environments that maybe give
+you some feedback earlier?
+And I think this is a very tough open question
+that I don't have an answer to.
+But ultimately to play a very strong Go bot,
+you probably did need to discover deep learning.
+Yeah.
+Right. And so I think that like having
+a challenging game that cannot be cheated easily on the outer loop,
+could be used as a sort of outer loop signal
+for something like discovering the principles of deep learning.
+Now, of course, like to make it tractable,
+and this is where research taste really matters.
+Like you have to come up with ways to initialize your problems so
+that you don't solve a sort of very intractable problem.
+Like maybe you can leverage LLMs as a sort of a universal grammar in the middle to kind of
+give you some sort of local feedback. The fact that LLMs are universal grammar means that they
+can kind of move at almost any level of the stack, right? They can think very locally as well as step
+back and think like in very broad steps. And I think that's where a lot of the lateral thinking
+ability of humans kind of come from. Like how to know if the track that you're pursuing or the
+objective that you're pursuing is not right and you should be asking a different question.
+The other question is how stackable local improvements are in the attempt to get to a better result on the outer loop.
+I've heard rumors that at some AI labs, the thing that has gone wrong is that people will individually pursue good ideas.
+But those don't end up stacking well.
+And so the training run falls because of some weird interaction between two seemingly good ideas.
+And having a single top-down vision of how things should work is very important.
+Having worked at different AI labs and also playing around with, I guess, parallel agents
+trying different ideas, what is your sense of how parallelizable AI innovation is?
+Yeah, great question.
+I think the research taste for executing well on the bitter lesson is that you need to know
+how much the bitter lesson can buy you and how much is too much to ask for at any given
+moment.
+fullness of time, compute kind of is the single most important determinant on like how things
+work. And it's almost like inevitable that as you scale up energy and compute and parameters,
+intelligence will just fall out of that. And that's super beautiful, super profound.
+No algorithmic detail really matters beyond that. But in present day, we don't have infinite
+compute and parameters and arbitrarily good initialization. So we have to come up with like
+heuristics that kind of give us that but these heuristics are probably somewhat redundant so
+that's probably why you see this effect where like a lot of these compute multipliers don't
+necessarily stack is that like they might have some correlated benefit um and then and then you
+know three years down the line when the nvidia gpus have gotten even stronger maybe maybe they
+stack even less well right like maybe like at any given point in time the the sort of benefit of any
+given compute multiplier is transitory which is what i sort of suspected with the katago paper
+There was many algorithmic ideas kind of applied.
+And then you can see that with modern Blackwell GPUs and Ada-class GPUs that are much better than the V100-grade GPUs that Paper used,
+you can see that some of these algorithmic tricks to speed up convergence just don't matter so much compared to something else.
+And I think that's a matter of taste in the present time.
+Yeah, interesting.
+How about the outer loop?
+How verifiable for making AI smarter?
+With Go, you do have this outer loop of
+win rate against the best open source model out there.
+Even there, as you were saying,
+there are other outer loops of,
+did you discover a new phenomenon?
+Which is actually very hard to,
+if you didn't know scaling laws were important,
+if you're back in, when was Chinchilla
+or Kaplan scaling laws released, like 2019?
+2018.
+Yeah. So if you're back in 2015,
+There's not an automated procedure one can easily
+imagine of knowing which paper
+is the scaling loss paper versus
+which is just like another random plot.
+And so that even in the go case is hard to verify outer loop.
+And the whole idea of an outer loop is to have
+like some backstop on improvement.
+But let alone for general AGI,
+where of course we have a bunch of these benchmarks,
+but there's a problem that we know the things we can measure
+and we improve on the things we can measure,
+but we care about this broader ability
+to do economically useful work,
+which is at least until you automate everything,
+not super easy to measure.
+So yeah, there's a question of, okay,
+how good is the outer verification loop
+for AI self-improvement and does that matter?
+Yeah.
+I'm gonna give a non-rigorous argument,
+but one that I kind of intuitively believe,
+which is that DeepMind, the AI research lab,
+they started as a sort of focus on games, right?
+Like they kind of used games as their outer loop,
+and then the researchers learned
+from experience of solving games,
+and then like now they're working on LMs.
+And presumably there was some positive transfer
+from their time working on games,
+and like Atari and Go and StarCraft,
+that like now helps them make good LMs.
+Like I assume that there's like positive transfer
+in some regard, whether it's coding
+general research ability or project management right like all these things kind of like probably
+help them do well um and so if that's the case why wouldn't it also be true for automated ai
+researchers like they should be able to positively transfer experience tackling quick to verify
+uh quick to iterate on environments to something more ambitious and economically useful like
+uh you know automating drug discovery or so forth i mean i don't know if it isn't the it hasn't the
+issue with historically until Gemini 3 or whatever.
+A couple years ago people were saying, look, Google isn't catching up in LLMs because they're
+too tied to the old approach.
+And yeah, there's gains, but there's also ways in it which actively hinders you.
+So it's actually not obvious to me that there's like...
+The jury's still out, right?
+I think like who knows if the, you know, let's say currently Google is doing quite well,
+who knows if the initialization on training on games is ultimately going to hobble their
+ability to be the winner in the long term, right?
+It's hard to say for sure.
+And you know, likewise, who knows if the late seeming late start was really just them kind
+of pre-training for longer on how to like scale up TPUs, right?
+They invested all their tech tree in like getting TPUs to be good, which seemed not
+that useful in the short term, but then in the long term it becomes maybe like a...
+So it's even hard for humans to reason about what the optimal research strategy should
+be even with the data we have today.
+Yeah, yeah.
+Cool.
+Okay, we should let people know how they can find out more about this project, whether
+to fork it themselves, whether to check out your blog because you're doing an excellent
+job explaining many of these ideas.
+Where do people go next?
+Great.
+Yeah, so my website is evjang.com.
+There's a blog post that kind of links to an interactive version of this tutorial.
+And on my GitHub, which the username is just Eric Chang, there's an Autogo repo that people
+can fork and reproduce the training results.
+And I also highly recommend people check out this blog post, As Rocks May Think, which
+we touched on some of the ideas in this conversation, but it's this grander thesis of what happens
+when you have thinking as a primitive in...
+Computer science.
+Exactly.
+Right.
+on that block list as well yeah and i encourage to the you know the audience to you know think about
+the relationship between thinking and go you know via mcts and search and how it relates to lms i
+think there's something quite like profound there um and probably under explored just because go
+has been relatively under explored compared to you know the boom and lms um it's not to say that i
+think we should have trees in our in our lms but um but but there is some very interesting duality
+between them and you can actually do a lot of research on go um mcts and reasoning with you
+know very small budgets so that's very exciting cool awesome eric thanks for doing this it's an
+honor to be on the podcast

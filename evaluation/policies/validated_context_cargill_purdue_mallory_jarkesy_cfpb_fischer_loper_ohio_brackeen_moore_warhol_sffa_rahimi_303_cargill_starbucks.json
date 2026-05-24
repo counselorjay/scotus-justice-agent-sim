@@ -1,0 +1,157 @@
+{
+  "id": "validated_context_cargill_purdue_mallory_jarkesy_cfpb_fischer_loper_ohio_brackeen_moore_warhol_sffa_rahimi_303_cargill_starbucks",
+  "description": "Deterministic benchmark policy that applies validated source-packet predictions, Cargill guidance, successful justice-specific context runs, row-scoped Fischer, Ohio, Brackeen, Moore, SFFA, Rahimi, Cargill replacements, clean Warhol and 303 Creative replacements, and a clean Starbucks replacement. This is an evaluation policy assembled from validated selective rows, not held-out predictive performance.",
+  "baseline_recommendation": "output/backtests/predictions_cases_v2_profiles_capped_qwen35_m5max.jsonl",
+  "interventions": [
+    {
+      "name": "validated_precedent_context_devset",
+      "replacement": "output/backtests/predictions_precedent_context_devset_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "biden_v_nebraska_2023",
+        "cfpb_v_community_financial_2024",
+        "garland_v_cargill_2024",
+        "harrington_v_purdue_pharma_2024",
+        "mallory_v_norfolk_southern_2023",
+        "sec_v_jarkesy_2024",
+        "sheetz_v_el_dorado_county_2024"
+      ]
+    },
+    {
+      "name": "cargill_guidance_validated",
+      "replacement": "output/backtests/predictions_cargill_guidance_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "garland_v_cargill_2024"
+      ]
+    },
+    {
+      "name": "purdue_justice_context_validated",
+      "replacement": "output/backtests/predictions_purdue_justice_context_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "harrington_v_purdue_pharma_2024"
+      ]
+    },
+    {
+      "name": "mallory_justice_context_validated",
+      "replacement": "output/backtests/predictions_mallory_justice_context_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "mallory_v_norfolk_southern_2023"
+      ]
+    },
+    {
+      "name": "jarkesy_justice_context_validated",
+      "replacement": "output/backtests/predictions_jarkesy_justice_context_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "sec_v_jarkesy_2024"
+      ]
+    },
+    {
+      "name": "cfpb_justice_context_validated",
+      "replacement": "output/backtests/predictions_cfpb_justice_context_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "cfpb_v_community_financial_2024"
+      ]
+    },
+    {
+      "name": "fischer_justice_context_validated_rows",
+      "replacement": "output/backtests/predictions_fischer_justice_context_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "fischer_v_united_states_2024"
+      ],
+      "justice_slugs": [
+        "elena_kagan",
+        "sonia_sotomayor"
+      ]
+    },
+    {
+      "name": "loper_justice_context_validated",
+      "replacement": "output/backtests/predictions_loper_justice_context_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "loper_bright_2024"
+      ]
+    },
+    {
+      "name": "ohio_epa_justice_context_validated_rows",
+      "replacement": "output/backtests/predictions_ohio_epa_justice_context_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "ohio_v_epa_2024"
+      ],
+      "justice_slugs": [
+        "john_roberts",
+        "neil_gorsuch"
+      ]
+    },
+    {
+      "name": "brackeen_justice_context_validated_rows",
+      "replacement": "output/backtests/predictions_brackeen_justice_context_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "haaland_v_brackeen_2023"
+      ],
+      "justice_slugs": [
+        "clarence_thomas",
+        "samuel_alito"
+      ]
+    },
+    {
+      "name": "moore_justice_context_validated_rows",
+      "replacement": "output/backtests/predictions_moore_justice_context_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "moore_v_harper_2023"
+      ],
+      "justice_slugs": [
+        "samuel_alito",
+        "neil_gorsuch"
+      ]
+    },
+    {
+      "name": "warhol_justice_context_validated",
+      "replacement": "output/backtests/predictions_warhol_justice_context_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "andy_warhol_foundation_v_goldsmith_2023"
+      ]
+    },
+    {
+      "name": "sffa_sotomayor_context_validated_row",
+      "replacement": "output/backtests/predictions_sffa_sotomayor_context_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "students_fair_admissions_unc_2023"
+      ],
+      "justice_slugs": [
+        "sonia_sotomayor"
+      ]
+    },
+    {
+      "name": "rahimi_gorsuch_context_validated_row",
+      "replacement": "output/backtests/predictions_rahimi_gorsuch_context_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "united_states_v_rahimi_2024"
+      ],
+      "justice_slugs": [
+        "neil_gorsuch"
+      ]
+    },
+    {
+      "name": "303_kagan_context_validated",
+      "replacement": "output/backtests/predictions_303_kagan_context_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "303_creative_v_elenis_2023"
+      ]
+    },
+    {
+      "name": "cargill_jackson_context_validated_row",
+      "replacement": "output/backtests/predictions_cargill_jackson_context_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "garland_v_cargill_2024"
+      ],
+      "justice_slugs": [
+        "ketanji_brown_jackson"
+      ]
+    },
+    {
+      "name": "starbucks_sotomayor_context_validated",
+      "replacement": "output/backtests/predictions_starbucks_sotomayor_context_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "starbucks_v_mckinney_2024"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+[
+  {"name": "John Roberts", "slug": "john_roberts"},
+  {"name": "Clarence Thomas", "slug": "clarence_thomas"},
+  {"name": "Samuel Alito", "slug": "samuel_alito"},
+  {"name": "Sonia Sotomayor", "slug": "sonia_sotomayor"},
+  {"name": "Elena Kagan", "slug": "elena_kagan"},
+  {"name": "Neil Gorsuch", "slug": "neil_gorsuch"},
+  {"name": "Brett Kavanaugh", "slug": "brett_kavanaugh"},
+  {"name": "Amy Coney Barrett", "slug": "amy_coney_barrett"},
+  {"name": "Ketanji Brown Jackson", "slug": "ketanji_brown_jackson"}
+]
+

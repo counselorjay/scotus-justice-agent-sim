@@ -1,0 +1,61 @@
+{
+  "source_video": "https://youtu.be/X_ZVSPcZhtw",
+  "source_title": "What rebuilding AlphaGo teaches us about self-play, RL, and future of LLMs - Eric Jang",
+  "local_transcript": "research/video_transcripts/X_ZVSPcZhtw_whisper_large_v3.txt",
+  "current_best": {
+    "accuracy": 0.8055555555555556,
+    "correct": 87,
+    "predictions": "output/backtests/predictions_cases_v5_merits_predeclared_module_gate_v14_chiles_roberts_cached_qwen36_m5max_seed7_temp0.jsonl",
+    "total": 108
+  },
+  "experiments": [
+    {
+      "id": "case_axis_search_v1",
+      "alpha_go_analogy": "MCTS as a policy improvement operator",
+      "hypothesis": "Generating multiple explicit case frames before each justice vote will discover better module activations than a single static prompt.",
+      "implementation_notes": "Add a prompt module that renders candidate legal frames and likely traps. For initial testing, generate frames offline for remaining miss clusters and run module-gate comparisons against the current v14 best.",
+      "success_metric": "At least one net improvement with zero regressions on the cached v5 benchmark, followed by replay on a fresh split before making clean accuracy claims.",
+      "priority": 1
+    },
+    {
+      "id": "policy_value_consistency_v1",
+      "alpha_go_analogy": "Separate policy head and value head",
+      "hypothesis": "Some misses occur because the model's chosen vote disagrees with its latent case-value analysis; forcing explicit side probabilities will expose and repair those rows.",
+      "implementation_notes": "Extend forced-choice outputs to include first_party_probability, second_party_probability, confidence, decisive_frame, and contradiction_flag. Rerun low-confidence or contradictory rows with a reframing prompt.",
+      "success_metric": "Improves calibration and at least one persistent miss cluster without increasing regression count.",
+      "priority": 2
+    },
+    {
+      "id": "best_response_advocates_v1",
+      "alpha_go_analogy": "Best-response policy distillation and neural fictitious self-play",
+      "hypothesis": "Fixed first-party and second-party advocate modules will generate stronger counterarguments and reduce shallow side-label anchoring.",
+      "implementation_notes": "Create two advocate prompts that produce the strongest predecision argument for each side. The justice-agent must respond to both before voting. Test first on Bost, Bowe, Ellingburg, Berk, Barrett, and Chiles.",
+      "success_metric": "Net positive row-level changes versus v14, especially for Kavanaugh and Bost.",
+      "priority": 3
+    },
+    {
+      "id": "gate_distillation_dataset_v1",
+      "alpha_go_analogy": "Search-to-policy distillation",
+      "hypothesis": "Successful bespoke gates can be converted into reusable training examples for an automated gate selector.",
+      "implementation_notes": "Create JSONL examples from every positive gate: case_id, justice_slug, issue_tags, wrong_baseline_frame, corrected_frame, changed_vote, regression_count, source artifact.",
+      "success_metric": "A future learned or rules-based gate selector can reproduce known positive gates while avoiding logged unsafe gates.",
+      "priority": 4
+    },
+    {
+      "id": "search_budget_router_v1",
+      "alpha_go_analogy": "Inference-training compute tradeoff",
+      "hypothesis": "Rows with high historical brittleness benefit from deeper inference search, while easy rows should remain cached/baseline.",
+      "implementation_notes": "Add a per-row search_budget field. Use high budget for Kavanaugh rows, Bost, and rows where the baseline and modules disagree.",
+      "success_metric": "Improves hard-cluster accuracy with bounded runtime and no global prompt regressions.",
+      "priority": 5
+    },
+    {
+      "id": "near_miss_correction_buffer_v1",
+      "alpha_go_analogy": "DAGGER-style off-policy correction near the optimal trajectory",
+      "hypothesis": "Training or prompting on near-miss corrections teaches the agent how to recover from the exact wrong frames it tends to choose.",
+      "implementation_notes": "For each remaining miss, store the baseline wrong rationale, corrected legal frame, and final correct side. Use these as retrieval examples for similar future rows.",
+      "success_metric": "Reduces repeated miss patterns, especially professional-conduct over-deference, restitution non-penal anchoring, and candidate-standing underrecognition.",
+      "priority": 6
+    }
+  ]
+}

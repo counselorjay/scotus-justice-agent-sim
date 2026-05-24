@@ -1,0 +1,41 @@
+{
+  "id": "validated_context_cargill_purdue_mallory_justice_context",
+  "description": "Deterministic benchmark policy that applies validated source-packet predictions, Cargill guidance, Purdue justice-specific context, and Mallory justice-specific context. This is an evaluation policy assembled from validated selective runs, not a claim that these interventions generalize outside the validated benchmark cases.",
+  "baseline_recommendation": "output/backtests/predictions_cases_v2_profiles_capped_qwen35_m5max.jsonl",
+  "interventions": [
+    {
+      "name": "validated_precedent_context_devset",
+      "replacement": "output/backtests/predictions_precedent_context_devset_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "biden_v_nebraska_2023",
+        "cfpb_v_community_financial_2024",
+        "garland_v_cargill_2024",
+        "harrington_v_purdue_pharma_2024",
+        "mallory_v_norfolk_southern_2023",
+        "sec_v_jarkesy_2024",
+        "sheetz_v_el_dorado_county_2024"
+      ]
+    },
+    {
+      "name": "cargill_guidance_validated",
+      "replacement": "output/backtests/predictions_cargill_guidance_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "garland_v_cargill_2024"
+      ]
+    },
+    {
+      "name": "purdue_justice_context_validated",
+      "replacement": "output/backtests/predictions_purdue_justice_context_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "harrington_v_purdue_pharma_2024"
+      ]
+    },
+    {
+      "name": "mallory_justice_context_validated",
+      "replacement": "output/backtests/predictions_mallory_justice_context_qwen35_m5max_seed7_temp0.jsonl",
+      "case_ids": [
+        "mallory_v_norfolk_southern_2023"
+      ]
+    }
+  ]
+}

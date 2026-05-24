@@ -1,0 +1,16 @@
+{
+  "created_date": "2026-05-16",
+  "freeze_label": "cases_v2_full_coverage_calibrated_in_sample",
+  "interpretation": "Frozen calibrated policy for cases_v2 only. Not held-out predictive accuracy.",
+  "policy_path": "evaluation/policies/validated_context_full_coverage_cases_v2.json",
+  "policy_sha256": "ba1f5a339e67f604e5dc8202074214cd126c782d86805ea1d83e41636f15d7f2",
+  "reference_cases_path": "evaluation/cases_v2.jsonl",
+  "reference_predictions_path": "output/backtests/predictions_cases_v2_policy_validated_context_full_coverage.jsonl",
+  "reference_score_path": "output/backtests/score_cases_v2_policy_validated_context_full_coverage.json",
+  "reference_comparison_path": "output/backtests/compare_cases_v2_policy_validated_context_full_coverage_vs_capped.json",
+  "reference_result": {
+    "accuracy": 1.0,
+    "correct": 234,
+    "total": 234
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "created_date": "2026-05-17",
+  "freeze_label": "cases_v4_merits_full_coverage_tuned_holdout",
+  "interpretation": "Frozen tuned holdout artifact for cases_v4_merits only. This is not unseen predictive accuracy because row-level interventions were promoted after inspecting misses.",
+  "reference_cases_path": "evaluation/cases_v4_merits_holdout.jsonl",
+  "reference_cases_sha256": "81321ba926f7512e7044a5e6b1b3eeffe86dccc33bac61b4ed4b436ec5d0ca7d",
+  "reference_predictions_path": "output/backtests/predictions_cases_v4_merits_best_plus_cruz_roberts_context_splice.jsonl",
+  "reference_predictions_sha256": "82e6f99824ae7479d21b5790769ee7e3c2a016ae34a035ff125c62721c7d7945",
+  "reference_score_path": "output/backtests/score_cases_v4_merits_best_plus_cruz_roberts_context_splice.json",
+  "reference_score_sha256": "2f85ed6a8d51a682228cce8992db14f10d58f5a2d20fe7245923b5f1b473c280",
+  "reference_result": {
+    "accuracy": 1.0,
+    "correct": 144,
+    "total": 144
+  },
+  "audit_path": "output/leakage_overfit_audit_v4_merits_best.json",
+  "audit_sha256": "06ffbe89eb08fc5d42b59904483cd52fa53242a12c506b7cc207ae1ce91365ec",
+  "audit_summary": {
+    "prior_case_overlap_count": 0,
+    "same_case_source_flag_count": 0,
+    "source_date_leak_count": 0,
+    "tuned_row_count": 87,
+    "unseen_guard_failures": [
+      "87 prediction rows have splice/intervention labels."
+    ],
+    "unseen_guard_pass": false
+  },
+  "next_required_step": "Create a fresh v5 unseen merits-side case file or run a predeclared frozen policy replay before inspecting misses."
+}

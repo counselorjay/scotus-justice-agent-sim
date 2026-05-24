@@ -1,0 +1,55 @@
+[project]
+name = "scotus-agent-sim"
+version = "0.1.0"
+description = "Local educational prototype for simulating U.S. Supreme Court justice-agents from cited public writings."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "beautifulsoup4>=4.12.0",
+    "pypdf>=4.0.0",
+    "requests>=2.31.0",
+]
+
+[project.optional-dependencies]
+index = [
+    "chromadb>=0.5.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+
+[project.scripts]
+scotus-collect = "scotus_sim.collect_sources:main"
+scotus-extract = "scotus_sim.extract_text:main"
+scotus-index = "scotus_sim.indexing:main"
+scotus-simulate = "scotus_sim.cli:main"
+scotus-collect-courtlistener = "scotus_sim.collect_courtlistener:main"
+scotus-collect-deep = "scotus_sim.collect_deep_sources:main"
+scotus-collect-case-documents = "scotus_sim.collect_case_documents:main"
+scotus-dedupe = "scotus_sim.dedupe:main"
+scotus-pilot-report = "scotus_sim.pilot_report:main"
+scotus-classify-roles = "scotus_sim.classify_roles:main"
+scotus-eval = "scotus_sim.evaluation:main"
+scotus-retrieval-qa = "scotus_sim.retrieval_qa:main"
+scotus-deep-report = "scotus_sim.deep_report:main"
+scotus-deep-infer = "scotus_sim.deep_inference:main"
+scotus-case-features = "scotus_sim.case_feature_extraction:main"
+scotus-case-modules = "scotus_sim.case_modules:main"
+scotus-stat-baseline = "scotus_sim.statistical_baselines:main"
+scotus-split-report = "scotus_sim.split_report:main"
+scotus-structured-model = "scotus_sim.structured_model:main"
+
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

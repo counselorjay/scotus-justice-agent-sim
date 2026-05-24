@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SCOTUS Prediction Experimentation Summary</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17202a;
+      --muted: #5d6875;
+      --line: #d9dee6;
+      --panel: #f6f8fb;
+      --panel-strong: #edf2f7;
+      --accent: #195c70;
+      --good: #0f7b55;
+      --warn: #9b5c00;
+      --bad: #9b2c2c;
+      --white: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--white);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 40px 24px 56px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 24px;
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin: 0 0 8px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      line-height: 1.05;
+      margin: 0 0 16px;
+      max-width: 900px;
+    }
+
+    .lede {
+      color: var(--muted);
+      font-size: 1.1rem;
+      max-width: 900px;
+      margin: 0;
+    }
+
+    h2 {
+      font-size: 1.4rem;
+      margin: 34px 0 14px;
+    }
+
+    h3 {
+      font-size: 1rem;
+      margin: 0 0 8px;
+    }
+
+    p {
+      margin: 0 0 12px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 24px 0;
+    }
+
+    .metric {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      min-height: 118px;
+    }
+
+    .metric .label {
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .metric .value {
+      display: block;
+      font-size: 1.55rem;
+      font-weight: 800;
+      margin-top: 8px;
+    }
+
+    .metric .note {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .callout {
+      background: #eef7f7;
+      border: 1px solid #b9d8dc;
+      border-radius: 8px;
+      padding: 16px 18px;
+      margin: 20px 0;
+    }
+
+    .callout strong {
+      color: var(--accent);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 24px;
+      border: 1px solid var(--line);
+      font-size: 0.94rem;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--panel-strong);
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #334155;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .status {
+      display: inline-block;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      white-space: nowrap;
+    }
+
+    .status.good {
+      background: #e6f6ef;
+      color: var(--good);
+    }
+
+    .status.watch {
+      background: #fff4df;
+      color: var(--warn);
+    }
+
+    .status.no {
+      background: #fbeaea;
+      color: var(--bad);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    ul {
+      margin: 8px 0 0 20px;
+      padding: 0;
+    }
+
+    li {
+      margin: 6px 0;
+    }
+
+    code {
+      background: #eef2f7;
+      border: 1px solid #d8e0ea;
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+    }
+
+    footer {
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 36px;
+      padding-top: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .grid,
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+
+      table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">SCOTUS Justice-Agent Project</p>
+      <h1>Experimentation Summary and Current Predictive Capability</h1>
+      <p class="lede">
+        This report summarizes the major attempts to improve Supreme Court justice-vote prediction, what helped,
+        what failed transfer, and where the model currently stands.
+      </p>
+    </header>
+
+    <section class="grid" aria-label="Headline metrics">
+      <div class="metric">
+        <span class="label">Improvement Families</span>
+        <span class="value">12</span>
+        <p class="note">Broad categories tested across data, prompts, features, selectors, and sequencing.</p>
+      </div>
+      <div class="metric">
+        <span class="label">Clean V3 Baseline</span>
+        <span class="value">64.43%</span>
+        <p class="note">Always-first-party: 1936/3005 on Rolling V3.</p>
+      </div>
+      <div class="metric">
+        <span class="label">Clean V4 Baseline</span>
+        <span class="value">63.67%</span>
+        <p class="note">Always-first-party: 1691/2656 on Rolling V4.</p>
+      </div>
+      <div class="metric">
+        <span class="label">Best Experimental V3</span>
+        <span class="value">65.72%</span>
+      <p class="note">Case-theory plus lower-reasoning proxy. Promotion is blocked by V4 transfer failure.</p>
+      </div>
+    </section>
+
+    <section class="callout">
+      <p>
+        <strong>Bottom line:</strong> clean predictive capability is currently about <strong>64% vote-side accuracy</strong>.
+        Experimental V3 peaks reach about <strong>65 to 66%</strong>, but the strongest gains have failed transfer to V4.
+        The project has improved its research discipline and data coverage more than it has improved durable accuracy.
+      </p>
+    </section>
+
+    <section>
+      <h2>Major Improvement Families Tried</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Improvement Family</th>
+            <th>Best Observed Result</th>
+            <th>Transfer / Promotion Status</th>
+            <th>Takeaway</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>Dataset expansion and coverage</td>
+            <td>V3 text coverage reached 397/439 cases, about 689M predecision text chars.</td>
+            <td><span class="status good">Data win</span></td>
+            <td>Improved readiness. This is the strongest infrastructure gain.</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>Direct LLM justice prediction</td>
+            <td>Useful reasoning outputs, weak as standalone clean predictor.</td>
+            <td><span class="status no">Not promoted</span></td>
+            <td>LLMs help explain, extract, and frame. They are less reliable as final vote predictors.</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>Prompt modules and tuned case guidance</td>
+            <td>Frozen v5 tuned artifact reached 108/108.</td>
+            <td><span class="status watch">Tuned only</span></td>
+            <td>Powerful for targeted corrections, but not clean unseen accuracy.</td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>Justice and behavioral priors</td>
+            <td>Usually near always-first baseline.</td>
+            <td><span class="status no">Not promoted</span></td>
+            <td>Helpful scaffolding, but too blunt to beat the null consistently.</td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td>Structured feature sweeps</td>
+            <td>Best industry sweep candidate: lower-only, 1821/3005 on V3.</td>
+            <td><span class="status no">Not promoted</span></td>
+            <td>Most feature families underperformed the simple null.</td>
+          </tr>
+          <tr>
+            <td>6</td>
+            <td>Docket and brief-derived features</td>
+            <td>Some split-specific wins, no robust transfer.</td>
+            <td><span class="status no">Not promoted</span></td>
+            <td>Official documents add signal, but current labels are still noisy or incomplete.</td>
+          </tr>
+          <tr>
+            <td>7</td>
+            <td>Jurisprudential and scholarship lens</td>
+            <td>Interesting split-specific signals.</td>
+            <td><span class="status watch">Needs validation</span></td>
+            <td>Promising as context. It still needs durable validation.</td>
+          </tr>
+          <tr>
+            <td>8</td>
+            <td>Calibration and pocket detection</td>
+            <td>Calibration grid best: 1943/3005 on V3, +7.</td>
+            <td><span class="status no">Not promoted</span></td>
+            <td>The signal was too small and failed the fold guard.</td>
+          </tr>
+          <tr>
+            <td>9</td>
+            <td>Industry-method experiments</td>
+            <td>Mostly negative against always-first.</td>
+            <td><span class="status no">Not promoted</span></td>
+            <td>Good process, limited accuracy gain.</td>
+          </tr>
+          <tr>
+            <td>10</td>
+            <td>Recent-paper methods</td>
+            <td>TabArena-style broad portfolio: 1960/3005 on V3, +24.</td>
+            <td><span class="status no">Failed V4</span></td>
+            <td>Portfolio voting lifted V3 but transferred to 1686/2656 on V4, down 5.</td>
+          </tr>
+          <tr>
+            <td>11</td>
+            <td>Portfolio reliability gates</td>
+            <td>V3 best: 1932/3005, down 4. V4: unchanged with zero switches.</td>
+            <td><span class="status no">Not promoted</span></td>
+            <td>Protected against some harm, but did not improve accuracy.</td>
+          </tr>
+          <tr>
+            <td>12</td>
+            <td>Outside-box modules, combinations, and sequencing</td>
+            <td>Case theory + lower-reasoning proxy: 1975/3005 on V3, +39.</td>
+            <td><span class="status watch">Strong V3, failed V4</span></td>
+            <td>Best experimental lift. Sequencing matters. Needs fresh transfer validation.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="two-col">
+      <div class="panel">
+        <h2>Most Effective Signals</h2>
+        <h3>1. Case theory plus lower-court reasoning proxy</h3>
+        <p><code>1975/3005</code> on V3, <code>65.72%</code>, up <code>+39</code>. Passed the V3 fold guard.</p>
+        <p>Transfer problem: <code>1679/2656</code> on V4, down <code>-12</code>.</p>
+
+        <h3>2. Broad portfolio voting</h3>
+        <p><code>1960/3005</code> on V3, <code>65.22%</code>, up <code>+24</code>.</p>
+        <p>Transfer problem: <code>1686/2656</code> on V4, down <code>-5</code>.</p>
+
+        <h3>3. Data coverage</h3>
+        <p>V3 now has much stronger official docket, PDF, and text coverage. This may enable better future text-derived modules.</p>
+      </div>
+
+      <div class="panel">
+        <h2>Current Model Standing</h2>
+        <ul>
+          <li>Clean V3 baseline: <code>1936/3005</code>, <code>64.43%</code>.</li>
+          <li>Clean V4 baseline: <code>1691/2656</code>, <code>63.67%</code>.</li>
+          <li>Current honest capability: about <strong>64% vote-side accuracy</strong>.</li>
+          <li>Experimental peaks: about <strong>65 to 66%</strong> on V3.</li>
+          <li>No experimental lift has earned promotion after transfer testing.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>What We Learned</h2>
+      <div class="two-col">
+        <div class="panel">
+          <h3>Always-first is a hard baseline</h3>
+          <p>
+            The Court frequently affirms the first-party side under the benchmark formulation, so simple side-defaults
+            are difficult to beat. Many richer models underperform because they switch too often.
+          </p>
+        </div>
+        <div class="panel">
+          <h3>Transfer is the central problem</h3>
+          <p>
+            Several methods produce V3 gains. The same methods often fail on V4. A method is not useful until it
+            survives a fresh or older-term validation split.
+          </p>
+        </div>
+        <div class="panel">
+          <h3>Combination and sequencing matter</h3>
+          <p>
+            The outside-box sweep showed that the same modules behave differently when averaged, paired, or ordered.
+            V3 favored case theory plus lower-court reasoning. V4 favored small sequence effects.
+          </p>
+        </div>
+        <div class="panel">
+          <h3>New signal beats new weighting</h3>
+          <p>
+            The next meaningful gain is likely from oral argument transcripts or richer lower-court reasoning extraction,
+            rather than another selector over the same metadata.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Recommended Next Move</h2>
+      <div class="callout">
+        <p>
+          Build real <strong>oral-argument transcript ingestion</strong> first. Extract justice question direction,
+          skepticism, advocate pressure, issue framing, and coalition cues. Then test those features inside the same
+          rolling validation discipline against always-first and V4 transfer.
+        </p>
+      </div>
+      <p>
+        Fallback path: build a deeper lower-court reasoning extraction layer and test whether it explains why the
+        V3 case-theory/lower-reasoning pair failed older-term transfer.
+      </p>
+    </section>
+
+    <footer>
+      <p>
+        Generated from project experiment logs and scored artifacts on 2026-05-23. Educational/research simulation only.
+        Current results should be treated as benchmark diagnostics, not claims about real-world prediction certainty.
+      </p>
+    </footer>
+  </main>
+</body>
+</html>
