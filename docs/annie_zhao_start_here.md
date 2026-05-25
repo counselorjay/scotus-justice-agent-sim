@@ -4,6 +4,8 @@ This is a local research prototype for simulated Supreme Court vote-side forecas
 
 Every public-facing prediction should say: simulated, educational, pre-decision, source-grounded, and uncertain.
 
+Before posting anything public, use `docs/annie_release_checklist.md`.
+
 ## 1. Current Predictive Capabilities
 
 The clean default position is conservative: no candidate is promoted into the default predictor yet.

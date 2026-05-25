@@ -11,8 +11,9 @@ prediction of any real justice's vote.
 This repository began in an empty workspace. See
 `docs/repository_assessment.md` for the initial inspection notes and M5 Max check.
 
-For a student-facing start guide, see `docs/annie_zhao_start_here.md`. It summarizes the
-current predictive capabilities, the experiment log, and the workflow for running simulated
+For a student-facing start guide, see `docs/annie_zhao_start_here.md`. For public prediction
+posts, use `docs/annie_release_checklist.md` before anything goes live. These docs summarize
+the current predictive capabilities, the experiment log, and the workflow for running simulated
 predictions on pending Supreme Court cases.
 
 Implemented in this scaffold:

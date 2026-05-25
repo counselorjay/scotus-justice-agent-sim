@@ -6360,3 +6360,26 @@ beat or tie the current best 184/234 without creating a large regression cluster
   - `.venv/bin/ruff check scripts/build_cross_benchmark_scorecard.py tests/test_build_cross_benchmark_scorecard.py`
   - AI-tell scan run on `docs/cross_benchmark_scorecard_v2.md`; only markdown table separator false positive remained.
 - Next action: add a small release checklist for Annie's pending-case workflow and wait for real pre-decision Trump-case packets before adding more model modules.
+
+## 2026-05-24 - Annie pending-case release checklist
+
+- Goal: make Annie's public prediction workflow reproducible and safe before any pending Trump-case forecasts are posted.
+- Outputs:
+  - `docs/annie_release_checklist.md`
+  - README link to the checklist.
+  - `docs/annie_zhao_start_here.md` link to the checklist.
+- Main content:
+  - One-time repo and X/Twitter setup.
+  - Pre-decision case data checks.
+  - Public post quality checklist.
+  - Post-decision scoring workflow.
+  - When Annie should ask Jay before posting or escalating to publication.
+- Leakage notes:
+  - This is a workflow and documentation branch.
+  - No model tuning was performed.
+  - No target misses were inspected.
+- Verification:
+  - `.venv/bin/pytest tests/test_build_cross_benchmark_scorecard.py`
+  - `.venv/bin/ruff check scripts/build_cross_benchmark_scorecard.py tests/test_build_cross_benchmark_scorecard.py`
+  - AI-tell scan run on `docs/annie_release_checklist.md`; only markdown command/table-style false positives remained.
+- Next action: wait for real pre-decision Trump-case packets, then run the documented baseline workflow and record timestamped predictions.
